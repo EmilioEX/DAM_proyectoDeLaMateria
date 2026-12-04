@@ -4,8 +4,11 @@ import BarraSuperior from "../components/BarraSuperior";
 import BarraInferior from "../components/BarraInferior";
 import TituloSeccion from "../components/TituloSeccion";
 import CajaBase from "../components/CajaBase";
+import { useRouter } from "expo-router";
 
 export default function CategoriaScreen() {
+    const router = useRouter();
+
     const listaCategoriasCajas = Array.from({ length: 10 }, (_, index) => ({
         id: index + 1,
     }));
@@ -16,6 +19,7 @@ export default function CategoriaScreen() {
                 <BarraSuperior></BarraSuperior>
                 <TituloSeccion
                     titulo={'CATEGORÍA'}
+                    mostrarAtras={true}
                 />
             </View>
             <ScrollView showsVerticalScrollIndicator={false} style={styles.scroll}>
@@ -28,11 +32,12 @@ export default function CategoriaScreen() {
                             alto={130}
                             ladoEtiqueta="flex-start"
                             ocuparEspacio={true}
+                            onPressCaja={() => router.push("/(Tabs)/cursosDisponibles")}
                         />
                     ))}
                 </View>
             </ScrollView>
-            <BarraInferior></BarraInferior>
+            {/*<BarraInferior />*/}
         </SafeAreaView>
     )
 }

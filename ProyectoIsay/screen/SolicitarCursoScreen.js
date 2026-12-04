@@ -19,6 +19,7 @@ export default function SolicitarCursoScreen() {
                 <BarraSuperior />
                 <TituloSeccion
                     titulo={'SOLICITAR CURSO'}
+                    mostrarAtras={true}
                 />
             </View>
             <ScrollView showsVerticalScrollIndicator={false} style={styles.scroll}>
@@ -67,7 +68,7 @@ export default function SolicitarCursoScreen() {
                     boton={'Enviar'}
                 ></Reporte>
             </ScrollView>
-            <BarraInferior/>
+            {/*<BarraInferior />*/}
         </SafeAreaView>
     )
 }

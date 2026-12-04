@@ -45,7 +45,7 @@ export function Pantalla({ children, barra }) {
       <View style={s.body}>
         {children}
       </View>
-      {barra && <BarraInferior />}
+      {barra}
     </SafeAreaView>
   );
 }

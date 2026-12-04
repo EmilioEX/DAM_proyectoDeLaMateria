@@ -35,7 +35,7 @@ export default function UsoCreditos(){
           </ScrollView>
         </TarjetaMainERG>
         </View>
-        <BarraInferior/>
+        {/*<BarraInferior />*/}
         </SafeAreaView></SafeAreaProvider>
   );
 }

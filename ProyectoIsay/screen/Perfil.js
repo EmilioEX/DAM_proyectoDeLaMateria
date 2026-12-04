@@ -27,7 +27,7 @@ export default function Perfil(){
         </TarjetaMainERG>
         <StatusBar style="auto"/>
       </View>
-      <BarraInferior/>
+      {/*<BarraInferior />*/}
       </SafeAreaView></SafeAreaProvider>
   );
 }
