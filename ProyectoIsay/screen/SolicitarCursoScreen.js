@@ -67,7 +67,6 @@ export default function SolicitarCursoScreen() {
                     boton={'Enviar'}
                 ></Reporte>
             </ScrollView>
-            <BarraInferior/>
         </SafeAreaView>
     )
 }

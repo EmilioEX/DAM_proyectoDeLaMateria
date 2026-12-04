@@ -83,7 +83,6 @@ export default function VerCurso() {
                     boton={'Enviar'}
                 ></Reporte>
             </ScrollView>
-            <BarraInferior/>
         </SafeAreaView>
     )
 }

@@ -34,7 +34,6 @@ export default function CursosImpartidos(){
         </TarjetaMainERG>
         <StatusBar style="auto"/>
       </View>
-      <BarraInferior/>
       </SafeAreaView></SafeAreaProvider>
   );
 }

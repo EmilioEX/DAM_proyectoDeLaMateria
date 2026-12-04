@@ -6,7 +6,6 @@ export default function Boton({textoBoton, style}){
         <Pressable style = {[styles.boton, style]}>
             <Text style = {styles.texto}>{textoBoton}</Text>
         </Pressable>
-        
     )
 }
 

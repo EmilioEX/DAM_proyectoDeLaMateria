@@ -32,7 +32,6 @@ export default function CategoriaScreen() {
                     ))}
                 </View>
             </ScrollView>
-            <BarraInferior></BarraInferior>
         </SafeAreaView>
     )
 }
