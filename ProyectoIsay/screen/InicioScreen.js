@@ -42,13 +42,13 @@ export default function InicioScreen() {
                             ladoEtiqueta="flex-start"
                             onPressCaja={() =>
                                 router.push({
-                                    pathname: "/(Tabs)/curso",
+                                    pathname: "/curso/[id]/solicitar",
                                     params: { id: item.id },
                                 })
                             }
                             onPressEtiqueta={() =>
                                 router.push({
-                                    pathname: "/(Tabs)/categorias",
+                                    pathname: "/explorar/[categoria]",
                                     params: { categoria: item.categoria },
                                 })
                             }

@@ -13,7 +13,8 @@ export default function Horas({ hrs }) {
         <View style={styles.container}>
             <Pressable
                 style={styles.press}
-                onPress={() => router.push("/(Tabs)/usoCreditos")}
+                onPress={() => router.push('/perfil/creditos')}
+                
             >
                 <Image
                     source={require('../assets/img/Reloj.png')}

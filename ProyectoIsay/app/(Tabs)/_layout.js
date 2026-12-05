@@ -74,34 +74,6 @@ export default function TabsLayout() {
                 />
 
                 <Tabs.Screen
-                    name="categorias"
-                    options={{
-                        tabBarItemStyle: { display: "none" },
-                    }}
-                />
-
-                <Tabs.Screen
-                    name="curso"
-                    options={{
-                        tabBarItemStyle: { display: "none" },
-                    }}
-                />
-
-                <Tabs.Screen
-                    name="cursosDisponibles"
-                    options={{
-                        tabBarItemStyle: { display: "none" },
-                    }}
-                />
-
-                <Tabs.Screen
-                    name="solicitarCurso"
-                    options={{
-                        tabBarItemStyle: { display: "none" },
-                    }}
-                />
-
-                <Tabs.Screen
                     name="perfil"
                     options={{
                         tabBarItemStyle: { display: "none" },
@@ -109,7 +81,7 @@ export default function TabsLayout() {
                 />
 
                 <Tabs.Screen
-                    name="usoCreditos"
+                    name="curso"
                     options={{
                         tabBarItemStyle: { display: "none" },
                     }}
