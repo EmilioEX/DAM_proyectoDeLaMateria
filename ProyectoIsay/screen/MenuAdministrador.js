@@ -19,6 +19,10 @@ export default function MenuAdministrador() {
                     titulo="Gestionar Curso - Servicio"
                     subtitulo="Buscar por nombre de curso"
                 />
+                <Buscador
+                    titulo="Gestionar Categoría"
+                    subtitulo="Buscar por nombre de la categoría"
+                />
 
                 <View style={{
                     alignItems: 'center',
