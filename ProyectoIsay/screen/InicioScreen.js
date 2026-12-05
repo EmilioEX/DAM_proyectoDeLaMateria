@@ -40,7 +40,6 @@ export default function InicioScreen() {
                     ))}
                 </View>
             </ScrollView>
-            <BarraInferior />
         </SafeAreaView>
     )
 }
