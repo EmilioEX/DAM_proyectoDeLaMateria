@@ -46,12 +46,7 @@ export default function InicioScreen() {
                                     params: { id: item.id },
                                 })
                             }
-                            onPressEtiqueta={() =>
-                                router.push({
-                                    pathname: "/explorar/[categoria]",
-                                    params: { categoria: item.categoria },
-                                })
-                            }
+                            onPressEtiqueta={() => router.push("/explorar")}
                         />
                     ))}
                 </View>

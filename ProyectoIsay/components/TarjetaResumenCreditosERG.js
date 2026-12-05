@@ -1,16 +1,18 @@
-import {View, StyleSheet} from 'react-native';
+import {View, StyleSheet, Pressable} from 'react-native';
 import {BubbleTextERG} from './BubbleTextERG.js';
 import {TextoERG} from './TextoERG.js';
 import {EncabezadoERG} from './EncabezadoERG.js';
 import Ionicons from '@react-native-vector-icons/ionicons';
 
-export const TarjetaResumenCreditosERG=()=>{
+export const TarjetaResumenCreditosERG=({onPress})=>{
+    const Contenedor=onPress?Pressable:View;
+
     return(
         <View style={styles.main}>
             <View style={styles.boxBubble}>
                 <BubbleTextERG texto="+- # Créditos"/>
             </View>
-            <View style={styles.card}>
+            <Contenedor style={styles.card} {...(onPress?{onPress}:{})}>
                 <View style={styles.boxRow}>
                     <EncabezadoERG texto="Nombre" style={{alignItems:'flex-start'}}/>
                     <View style={{alignSelf:'flex-start'}}>
@@ -33,7 +35,7 @@ export const TarjetaResumenCreditosERG=()=>{
                     <Ionicons name="pricetag" size={22} color="#900"/>
                     <TextoERG texto="Categoría"/>
                 </View>
-            </View>
+            </Contenedor>
         </View>
     );
 }

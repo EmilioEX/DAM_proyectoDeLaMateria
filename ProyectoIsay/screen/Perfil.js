@@ -7,8 +7,11 @@ import {TarjetaMainERG} from '../components/TarjetaMainERG.js';
 import {TarjetaPerfilERG} from '../components/TarjetaPerfilERG.js';
 import {TarjetaMenuUsuarioERG} from '../components/TarjetaMenuUsuarioERG.js';
 import {StyleSheet, Text, View, Pressable} from 'react-native';
+import {useRouter} from 'expo-router'
+
 
 export default function Perfil(){
+  const router= useRouter();
   return(
       <SafeAreaProvider><SafeAreaView style={styles.safe}>
       <View style={styles.container}>
@@ -20,7 +23,7 @@ export default function Perfil(){
               <TarjetaPerfilERG/>
               <TarjetaMenuUsuarioERG/>
             </View>
-            <Pressable>
+            <Pressable onPress={()=>router.replace('/(auth)/inicioSesion')}>
               <Text style={styles.cerrar}>Cerrar Sesión</Text>
             </Pressable>
           </View>

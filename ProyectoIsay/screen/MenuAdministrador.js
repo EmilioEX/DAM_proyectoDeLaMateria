@@ -1,8 +1,10 @@
 import React from 'react';
 import { View } from 'react-native';
 import { Pantalla, EncabezadoAdmin, Panel, Buscador, Boton } from '../components';
+import { useRouter } from 'expo-router';
 
 export default function MenuAdministrador() {
+    const router = useRouter();
 
     return (
         <Pantalla>
@@ -13,11 +15,13 @@ export default function MenuAdministrador() {
                 <Buscador
                     titulo="Gestionar Usuario"
                     subtitulo="Buscar por nombre de usuario"
+                    onBuscar={() => router.push('/admin/usuarios')}
                 />
 
                 <Buscador
                     titulo="Gestionar Curso - Servicio"
                     subtitulo="Buscar por nombre de curso"
+                    onBuscar={() => router.push('/admin/servicios')}
                 />
                 <Buscador
                     titulo="Gestionar Categoría"
@@ -30,6 +34,7 @@ export default function MenuAdministrador() {
                 }}>
                     <Boton
                         texto="VER NUEVOS CURSOS"
+                        onPress={() => router.push('/admin/nuevosCursos')}
                         style={{
                             width: '75%',
                             marginBottom: 10
@@ -39,6 +44,7 @@ export default function MenuAdministrador() {
                     <Boton
                         texto="VER REPORTES DE PROBLEMAS"
                         style={{ width: '75%' }}
+                        onPress={() => router.push('/admin/reportes')}
                     />
                 </View>
 

@@ -4,9 +4,10 @@ import {EncabezadoERG} from './EncabezadoERG.js';
 import {BtnERG} from './BtnERG.js';
 import Ionicons from '@react-native-vector-icons/ionicons';
 
-export const TarjetaCrsImpartidosERG=()=>{
+export const TarjetaCrsImpartidosERG=({onPress})=>{
+    const Contenedor=onPress?Pressable:View;
     return(
-        <View style={styles.main}>
+        <Contenedor style={styles.main} {...(onPress?{onPress}:{})}>
             <View style={styles.boxRow}>
                 <EncabezadoERG texto="Nombre" style={{alignItems:'flex-start'}}/>
             </View>
@@ -20,14 +21,14 @@ export const TarjetaCrsImpartidosERG=()=>{
             </View>
             <View style={styles.footer}>
                 <View style={styles.boxBtn}>
-                    <BtnERG texto="Ver detalles"/>
+                    <BtnERG texto="Ver detalles" onPress={onPress}/>
                 </View>
                 <View style={[styles.boxRow, {alignSelf:"flex-end"}]}>
                     <Ionicons name="pricetag" size={22} color="#900"/>
                     <TextoERG texto="Categoría"/>
                 </View>
             </View>
-        </View>
+        </Contenedor>
     );
 }
 

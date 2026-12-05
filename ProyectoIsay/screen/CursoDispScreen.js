@@ -39,7 +39,12 @@ export default function CursoDispScreen() {
                             mostrarInformacion={true}
                             mostrarEtiqueta={false}
                             ancho="100%"
-                            onPressCaja={() => router.push("/(Tabs)/solicitarCurso")}
+                            onPressCaja={() =>
+                                router.push({
+                                    pathname: "/curso/[id]/solicitar",
+                                    params: { id: item.id },
+                                })
+                            }
                         />
                     ))}
                 </View>
