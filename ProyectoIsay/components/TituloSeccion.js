@@ -1,10 +1,20 @@
 import { StyleSheet, Text, View, Pressable } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
+import { useRouter, usePathname, useNavigation } from "expo-router";
 
 export default function TituloSeccion({ titulo, mostrarAtras = false }) {
 
     const router = useRouter();
+
+    const pathname = usePathname();
+    const navigation = useNavigation();
+
+    const regresar = () => {
+    if (pathname.startsWith('/curso') && navigation.getState().routes.length > 1) {
+        navigation.popToTop();
+    }
+    router.back();
+};
 
     return (
         <View style={styles.contenedor}>
@@ -14,7 +24,7 @@ export default function TituloSeccion({ titulo, mostrarAtras = false }) {
             {mostrarAtras && (
                 <Pressable
                     style={styles.botonAtras}
-                    onPress={() => router.back()}
+                    onPress={regresar}
                 >
                     <Ionicons
                         name="chevron-back"

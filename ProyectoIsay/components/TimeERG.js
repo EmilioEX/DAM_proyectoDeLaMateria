@@ -1,15 +1,17 @@
 import {useState} from 'react';
-import {View, StyleSheet, Text} from 'react-native';
+import {View, StyleSheet, Text, Pressable} from 'react-native';
 import Ionicons from '@react-native-vector-icons/ionicons'
+import {useRouter} from 'expo-router'
 
 export const TimeERG=()=>{
+    const router=useRouter();
     return(
-        <View style={styles.main}>
+        <Pressable style={styles.main} onPress={()=>router.push('/creditos')}>
             <View style={{paddingRight:5}}>
                 <Ionicons name="time-outline" size={22} color="#cad2c5"/>
             </View>
             <Text style={styles.txt}>123</Text>
-        </View>
+        </Pressable>
     );
 }
 

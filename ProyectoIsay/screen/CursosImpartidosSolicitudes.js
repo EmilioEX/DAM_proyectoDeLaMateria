@@ -1,15 +1,17 @@
 import React from 'react';
 import { View, Text, ScrollView } from 'react-native';
 import { Pantalla, EncabezadoUsuario, Panel, Tabs, Chip, Tarjeta, Linea, ImagenPH, Boton, T } from '../components';
+import { useRouter } from 'expo-router'
 
 export default function CursosImpartidosSolicitudes() {
+    const router = useRouter();
 
     return (
         <Pantalla barra>
             <EncabezadoUsuario titulo="CURSOS IMPARTIDOS" />
 
             <Panel>
-                <Tabs activo={1} />
+                <Tabs activo={1} onPress={(i) => i === 0 && router.replace('/perfil/cursosImpartidos')}/>
 
                 <Chip texto="# Solicitudes" style={{ marginVertical: 10 }} />
 

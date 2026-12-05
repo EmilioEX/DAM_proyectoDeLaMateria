@@ -9,6 +9,7 @@ import {
   Platform,
   StatusBar
 } from 'react-native';
+import { useRouter } from 'expo-router'
 
 export const margenSuperior = Platform.OS === 'android' ? StatusBar.currentHeight : 0;
 
@@ -60,9 +61,21 @@ export function BarraInferior() {
 }
 
 export function EncabezadoUsuario({ titulo }) {
+  const router = useRouter();
+
+  const regresar = () => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace('/(Tabs)/inicio');
+    }
+  };
+
   return (
     <View>
-      <Text style={{ fontSize: 24, color: C.negro }}>‹</Text>
+      <Pressable onPress={regresar} style={{ alignSelf: 'flex-start' }}>
+        <Text style={{ fontSize: 24, color: C.negro }}>‹</Text>
+      </Pressable>
       <View style={s.pill}>
         <Text style={s.pillTxt}>{titulo}</Text>
       </View>
@@ -112,7 +125,7 @@ export function Chip({ texto, style }) {
   );
 }
 
-export function Boton({ texto, tipo, style }) {
+export function Boton({ texto, tipo, style, onPress }) {
   let fondo = C.claro;
   let color = C.negro;
   let borde = C.negro;
@@ -136,7 +149,7 @@ export function Boton({ texto, tipo, style }) {
   }
 
   return (
-    <Pressable style={[s.boton, { backgroundColor: fondo, borderColor: borde }, style]}>
+    <Pressable onPress={onPress} style={[s.boton, { backgroundColor: fondo, borderColor: borde }, style]}>
       <Text style={{ color: color, fontWeight: 'bold', fontSize: 13 }}>
         {texto}
       </Text>
@@ -164,7 +177,7 @@ export function Campo({ etiqueta, multilinea }) {
   );
 }
 
-export function Buscador({ titulo, subtitulo }) {
+export function Buscador({ titulo, subtitulo, onBuscar }) {
   return (
     <Tarjeta>
       <Text style={T.bold}>{titulo}</Text>
@@ -180,6 +193,7 @@ export function Buscador({ titulo, subtitulo }) {
         <Boton
           texto="Buscar"
           style={{ marginLeft: 8, paddingVertical: 7, paddingHorizontal: 12 }}
+          onPress={onBuscar}
         />
       </View>
     </Tarjeta>
@@ -257,14 +271,15 @@ export function FilaEditar({ etiqueta, children }) {
   );
 }
 
-export function Tabs({ activo = 0 }) {
+export function Tabs({ activo = 0, onPress }) {
   const opciones = ['Cursos Impartidos', 'Solicitudes'];
 
   return (
     <View style={s.tabs}>
       {opciones.map((o, i) => (
-        <View
+        <Pressable
           key={o}
+          onPress={() => onPress && onPress(i)}
           style={[
             s.tab,
             i === activo && {
@@ -276,7 +291,7 @@ export function Tabs({ activo = 0 }) {
           <Text style={[T.normal, i === activo && { fontWeight: 'bold' }]}>
             {o}
           </Text>
-        </View>
+        </Pressable>
       ))}
     </View>
   );
