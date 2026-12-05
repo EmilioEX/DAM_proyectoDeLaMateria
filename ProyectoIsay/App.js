@@ -23,8 +23,10 @@ import Solicitud from './screen/Solicitud';
 import MenuAdministrador from './screen/MenuAdministrador';
 import GestionarUsuario from './screen/GestionarUsuario';
 import GestionarServicio from './screen/GestionarServicio';
+import GestionarCategoria from './screen/GestionarCategoria';
 import HistorialFavoritos from './screen/HistorialFavoritos';
 import DashboardGeneral from './screen/DashboardGeneral';
+import Reporte from './screen/Reporte';
 import NuevosCursos from './screen/NuevosCursos';
 import VerReportes from './screen/VerReportes';
 
@@ -49,8 +51,10 @@ const pantallas = [
     { nombre: 'Menú de Administrador', componente: MenuAdministrador },
     { nombre: 'Gestionar Usuario', componente: GestionarUsuario },
     { nombre: 'Gestionar Servicio', componente: GestionarServicio },
+    { nombre: 'Gestionar Categoría', componente: GestionarCategoria },
     { nombre: 'Historial y Favoritos', componente: HistorialFavoritos },
     { nombre: 'Dashboard General', componente: DashboardGeneral },
+    { nombre: 'Reporte', componente: Reporte },
     { nombre: 'Nuevos Cursos', componente: NuevosCursos },
     { nombre: 'Ver Reportes', componente: VerReportes }
 ];

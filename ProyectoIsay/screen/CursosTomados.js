@@ -26,7 +26,6 @@ export default function CursosTomados(){
         </TarjetaMainERG>
         <StatusBar style="auto"/>
       </View>
-        <BarraInferior></BarraInferior>
       </SafeAreaView></SafeAreaProvider>
   );
 }
