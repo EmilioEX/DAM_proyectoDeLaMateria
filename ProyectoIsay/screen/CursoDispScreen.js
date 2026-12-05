@@ -4,8 +4,10 @@ import BarraSuperior from "../components/BarraSuperior";
 import TituloSeccion from "../components/TituloSeccion";
 import BarraInferior from "../components/BarraInferior";
 import CajaBase from "../components/CajaBase";
+import { useRouter } from "expo-router";
 
 export default function CursoDispScreen() {
+    const router = useRouter();
 
     const listaCursoCajas = Array.from({ length: 8 }, (_, index) => ({
         id: index + 1,
@@ -21,6 +23,7 @@ export default function CursoDispScreen() {
                 <BarraSuperior />
                 <TituloSeccion
                     titulo={'CURSOS DISPONIBLES'}
+                    mostrarAtras={true}
                 />
             </View>
             <ScrollView showsVerticalScrollIndicator={false} style={styles.scroll}>
@@ -36,10 +39,12 @@ export default function CursoDispScreen() {
                             mostrarInformacion={true}
                             mostrarEtiqueta={false}
                             ancho="100%"
+                            onPressCaja={() => router.push("/(Tabs)/solicitarCurso")}
                         />
                     ))}
                 </View>
             </ScrollView>
+            {/*<BarraInferior />*/}
         </SafeAreaView>
     )
 }

@@ -1,9 +1,9 @@
 
 import { Pressable, Text, View, StyleSheet } from "react-native";
 
-export default function Boton({textoBoton, style}){
+export default function Boton({textoBoton, style, onPress}){
     return(
-        <Pressable style = {[styles.boton, style]}>
+        <Pressable style = {[styles.boton, style]} onPress={onPress}>
             <Text style = {styles.texto}>{textoBoton}</Text>
         </Pressable>
     )

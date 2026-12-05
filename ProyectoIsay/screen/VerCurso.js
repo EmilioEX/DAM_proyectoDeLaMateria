@@ -23,6 +23,7 @@ export default function VerCurso() {
                 <BarraSuperior />
                 <TituloSeccion
                     titulo={'CURSO'}
+                    mostrarAtras={true}
                 />
             </View>
             <ScrollView showsVerticalScrollIndicator={false} style={styles.scroll}>
@@ -83,6 +84,7 @@ export default function VerCurso() {
                     boton={'Enviar'}
                 ></Reporte>
             </ScrollView>
+            {/*<BarraInferior />*/}
         </SafeAreaView>
     )
 }

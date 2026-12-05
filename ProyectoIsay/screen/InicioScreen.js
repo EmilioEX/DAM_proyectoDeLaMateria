@@ -1,6 +1,7 @@
 //SCREEN PARA EL INICIO
 
 import { SafeAreaView, View, Text, StyleSheet, ScrollView } from "react-native";
+import { useRouter } from "expo-router";
 import BarraSuperior from "../components/BarraSuperior";
 import TituloSeccion from "../components/TituloSeccion";
 import BarraInferior from "../components/BarraInferior";
@@ -8,12 +9,15 @@ import CajaBase from "../components/CajaBase";
 
 export default function InicioScreen() {
 
+    const router = useRouter();
+
     const listaInicioCajas = Array.from({ length: 8 }, (_, index) => ({
         id: index + 1,
         nombre: 'Nombre',
         hrs: 'Hrs',
         calificacion: 'Calificación',
-        creador: 'Creador'
+        creador: 'Creador',
+        categoria: 'General',
     }));
 
     return (
@@ -36,10 +40,23 @@ export default function InicioScreen() {
                             mostrarInformacion={true}
                             mostrarEtiqueta={true}
                             ladoEtiqueta="flex-start"
+                            onPressCaja={() =>
+                                router.push({
+                                    pathname: "/curso/[id]/solicitar",
+                                    params: { id: item.id },
+                                })
+                            }
+                            onPressEtiqueta={() =>
+                                router.push({
+                                    pathname: "/explorar/[categoria]",
+                                    params: { categoria: item.categoria },
+                                })
+                            }
                         />
                     ))}
                 </View>
             </ScrollView>
+            {/*<BarraInferior />*/}
         </SafeAreaView>
     )
 }
