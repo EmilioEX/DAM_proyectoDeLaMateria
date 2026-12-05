@@ -14,14 +14,12 @@ export async function initDatabase() {
   await db.execAsync(`
     PRAGMA foreign_keys = ON;
 
-    -- 1. ROL
     CREATE TABLE IF NOT EXISTS rol (
       id_rol INTEGER PRIMARY KEY AUTOINCREMENT,
       nombre_rol TEXT NOT NULL UNIQUE,
       descripcion TEXT NOT NULL
     );
 
-    -- 2. USUARIO
     CREATE TABLE IF NOT EXISTS usuario (
       id_usuario INTEGER PRIMARY KEY AUTOINCREMENT,
       id_rol INTEGER NOT NULL,
@@ -36,7 +34,6 @@ export async function initDatabase() {
       FOREIGN KEY (id_rol) REFERENCES rol(id_rol)
     );
 
-    -- 3. CATEGORIA
     CREATE TABLE IF NOT EXISTS categoria (
       id_categoria INTEGER PRIMARY KEY AUTOINCREMENT,
       nombre_categoria TEXT NOT NULL UNIQUE,
@@ -44,7 +41,6 @@ export async function initDatabase() {
       estado TEXT NOT NULL DEFAULT 'activa'
     );
 
-    -- 4. HABILIDAD
     CREATE TABLE IF NOT EXISTS habilidad (
       id_habilidad INTEGER PRIMARY KEY AUTOINCREMENT,
       id_categoria INTEGER NOT NULL,
@@ -53,7 +49,6 @@ export async function initDatabase() {
       FOREIGN KEY (id_categoria) REFERENCES categoria(id_categoria) ON DELETE CASCADE
     );
 
-    -- 5. SERVICIO
     CREATE TABLE IF NOT EXISTS servicio (
       id_servicio INTEGER PRIMARY KEY AUTOINCREMENT,
       id_usuario INTEGER NOT NULL,
@@ -68,7 +63,6 @@ export async function initDatabase() {
       FOREIGN KEY (id_categoria) REFERENCES categoria(id_categoria)
     );
 
-    -- 6. FAVORITO
     CREATE TABLE IF NOT EXISTS favorito (
       id_usuario INTEGER NOT NULL,
       id_servicio INTEGER NOT NULL,
@@ -78,7 +72,6 @@ export async function initDatabase() {
       FOREIGN KEY (id_servicio) REFERENCES servicio(id_servicio) ON DELETE CASCADE
     );
 
-    -- 7. SOLICITUD
     CREATE TABLE IF NOT EXISTS solicitud (
       id_solicitud INTEGER PRIMARY KEY AUTOINCREMENT,
       id_usuario INTEGER NOT NULL,
@@ -90,7 +83,6 @@ export async function initDatabase() {
       FOREIGN KEY (id_servicio) REFERENCES servicio(id_servicio) ON DELETE CASCADE
     );
 
-    -- 8. INTERCAMBIO
     CREATE TABLE IF NOT EXISTS intercambio (
       id_intercambio INTEGER PRIMARY KEY AUTOINCREMENT,
       id_solicitud INTEGER NOT NULL UNIQUE,
@@ -101,7 +93,6 @@ export async function initDatabase() {
       FOREIGN KEY (id_solicitud) REFERENCES solicitud(id_solicitud) ON DELETE CASCADE
     );
 
-    -- 9. CALIFICACION
     CREATE TABLE IF NOT EXISTS calificacion (
       id_calificacion INTEGER PRIMARY KEY AUTOINCREMENT,
       id_intercambio INTEGER NOT NULL,
@@ -114,7 +105,6 @@ export async function initDatabase() {
       UNIQUE (id_intercambio, id_usuario)
     );
 
-    -- 10. CREDITO
     CREATE TABLE IF NOT EXISTS credito (
       id_credito INTEGER PRIMARY KEY AUTOINCREMENT,
       id_usuario INTEGER NOT NULL,
@@ -124,7 +114,6 @@ export async function initDatabase() {
       FOREIGN KEY (id_usuario) REFERENCES usuario(id_usuario) ON DELETE CASCADE
     );
 
-    -- 11. REPORTE
     CREATE TABLE IF NOT EXISTS reporte (
       id_reporte INTEGER PRIMARY KEY AUTOINCREMENT,
       id_usuario INTEGER NOT NULL,
@@ -136,7 +125,6 @@ export async function initDatabase() {
       FOREIGN KEY (id_servicio) REFERENCES servicio(id_servicio) ON DELETE SET NULL
     );
 
-    -- Trigger equivalente a sp_crear_solicitud: evita solicitar servicio propio
     CREATE TRIGGER IF NOT EXISTS trg_evitar_auto_solicitud
     BEFORE INSERT ON solicitud
     FOR EACH ROW
@@ -146,9 +134,8 @@ export async function initDatabase() {
     END;
   `);
 
-  // Inserciones iniciales (solo si no existen roles aún)
-  const existingRoles = await db.getAllAsync('SELECT id_rol FROM rol LIMIT 1;');
-  if (existingRoles.length === 0) {
+  const rolesExistentes = await db.getAllAsync('SELECT id_rol FROM rol LIMIT 1;');
+  if (rolesExistentes.length === 0) {
     await db.execAsync(`
       INSERT OR IGNORE INTO rol (nombre_rol, descripcion) VALUES
         ('Administrador', 'Control total de la plataforma'),
@@ -182,4 +169,16 @@ export async function initDatabase() {
         (1, 1.50, 'completado');
 
       INSERT OR IGNORE INTO calificacion (id_intercambio, id_usuario, puntuacion, comentario) VALUES
-        (1, 2,
+        (1, 2, 5, 'Excelente clase, muy clara y paciente.');
+
+      INSERT OR IGNORE INTO credito (id_usuario, tipo, cantidad) VALUES
+        (1, 'ingreso', 2),
+        (2, 'egreso', 2);
+
+      INSERT OR IGNORE INTO reporte (id_usuario, id_servicio, motivo, descripcion) VALUES
+        (1, NULL, 'Falla en aplicación', 'La pantalla de dashboard no carga los gráficos');
+    `);
+  }
+
+  return db;
+}
