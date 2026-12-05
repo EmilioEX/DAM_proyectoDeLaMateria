@@ -6,7 +6,7 @@ import {TextoERG} from './TextoERG.js';
 export const TarjetaHrsCategoriaERG=({valor1=10, valor2=20, valor3=15})=>{
     return(
         <View style={styles.main}>
-            <EncabezadoERG texto="Resumen de información del reporte" style={styles.titulo}/>
+            <EncabezadoERG texto="Horas Invertidas por Categoría" style={styles.titulo}/>
             <View style={styles.barra}>
                 <View style={[styles.segmento, {flex:valor1, backgroundColor:"#2f3e46"}]}>
                 </View>

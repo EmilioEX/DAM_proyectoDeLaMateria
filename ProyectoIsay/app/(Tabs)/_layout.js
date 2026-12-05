@@ -1,12 +1,12 @@
-import { Tabs, useRouter } from "expo-router";
+import { Tabs, useRouter} from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { useState } from "react";
+import { useState} from "react";
 import { View, Text, Modal, Pressable, StyleSheet } from "react-native";
+
 
 export default function TabsLayout() {
     const [mostrar, setMostrar] = useState(false);
     const router = useRouter();
-
     const navegarCerrar = (ruta) => {
         console.log("nvega a:", ruta);
         setMostrar(false);
@@ -18,6 +18,7 @@ export default function TabsLayout() {
     return (
         <>
             <Tabs
+                backBehavior="history"
                 screenOptions={{
                     headerShown: false,
                     tabBarShowLabel: false,
@@ -82,6 +83,13 @@ export default function TabsLayout() {
 
                 <Tabs.Screen
                     name="curso"
+                    options={{
+                        tabBarItemStyle: { display: "none" },
+                    }}
+                />
+
+                <Tabs.Screen
+                    name="creditos"
                     options={{
                         tabBarItemStyle: { display: "none" },
                     }}

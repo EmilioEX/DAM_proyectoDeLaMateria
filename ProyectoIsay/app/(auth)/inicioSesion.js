@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useRouter, Redirect  } from 'expo-router';
 import SesionScreen from '../../screen/SesionScreen';
 
 export default function InicioSesion() {

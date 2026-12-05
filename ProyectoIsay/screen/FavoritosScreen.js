@@ -3,8 +3,10 @@ import BarraSuperior from "../components/BarraSuperior";
 import TituloSeccion from "../components/TituloSeccion";
 import BarraInferior from "../components/BarraInferior";
 import CajaBase from "../components/CajaBase";
+import { useRouter } from "expo-router"
 
 export default function FavoritosScreen() {
+    const router = useRouter();
 
     const listaInicioCajas = Array.from({ length: 8 }, (_, index) => ({
         id: index + 1,
@@ -20,6 +22,7 @@ export default function FavoritosScreen() {
                 <BarraSuperior />
                 <TituloSeccion
                     titulo={'FAVORITOS'}
+                    mostrarAtras={true}
                 />
             </View>
             <ScrollView showsVerticalScrollIndicator={false} style={styles.scroll}>
@@ -36,10 +39,17 @@ export default function FavoritosScreen() {
                             ladoEtiqueta="flex-end"
                             imagenCorazon={require('../assets/img/corazonRojo.png')}
                             ancho="100%"
+                            onPressCaja={() =>
+                                router.push({
+                                    pathname: "/curso/[id]/contenido",
+                                    params: { id: item.id },
+                                })
+                            }
                         />
                     ))}
                 </View>
             </ScrollView>
+            {/*<BarraInferior></BarraInferior>*/}
         </SafeAreaView>
     )
 }

@@ -5,8 +5,10 @@ import {TarjetaMainERG} from '../components/TarjetaMainERG.js';
 import {TarjetaResumenCreditosERG} from '../components/TarjetaResumenCreditosERG.js';
 import {StyleSheet, View, ScrollView} from 'react-native';
 import BarraInferior from "../components/BarraInferior";
+import {useRouter} from 'expo-router'
 
 export default function CursosTomados(){
+  const router=useRouter();
   return(
       <SafeAreaProvider><SafeAreaView style={styles.safe}>
       <View style={styles.container}>
@@ -17,15 +19,17 @@ export default function CursosTomados(){
             contentContainerStyle={styles.scrollContenido}
             showsVerticalScrollIndicator={false}
           >
-            <TarjetaResumenCreditosERG/>
-            <TarjetaResumenCreditosERG/>
-            <TarjetaResumenCreditosERG/>
-            <TarjetaResumenCreditosERG/>
-            <TarjetaResumenCreditosERG/>
+            {[1,2,3,4,5].map((id)=>(
+              <TarjetaResumenCreditosERG
+                key={id}
+                onPress={()=>router.push({pathname:'/curso/[id]/contenido', params:{id}})}
+              />
+            ))}
           </ScrollView>
         </TarjetaMainERG>
         <StatusBar style="auto"/>
       </View>
+        {/*<BarraInferior></BarraInferior>*/}
       </SafeAreaView></SafeAreaProvider>
   );
 }

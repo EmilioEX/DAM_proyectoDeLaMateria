@@ -32,7 +32,12 @@ export default function CategoriaScreen() {
                             alto={130}
                             ladoEtiqueta="flex-start"
                             ocuparEspacio={true}
-                            onPressCaja={() => router.push("/(Tabs)/cursosDisponibles")}
+                            onPressCaja={() =>
+                                router.push({
+                                    pathname: "/explorar/[categoria]",
+                                    params: { categoria: item.id },
+                                })
+                            }
                         />
                     ))}
                 </View>
