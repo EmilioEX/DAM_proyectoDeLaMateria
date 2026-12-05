@@ -23,6 +23,10 @@ export default function MenuAdministrador() {
                     subtitulo="Buscar por nombre de curso"
                     onBuscar={() => router.push('/admin/servicios')}
                 />
+                <Buscador
+                    titulo="Gestionar Categoría"
+                    subtitulo="Buscar por nombre de la categoría"
+                />
 
                 <View style={{
                     alignItems: 'center',

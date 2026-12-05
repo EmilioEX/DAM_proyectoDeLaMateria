@@ -108,6 +108,33 @@ export default function GestionarUsuario() {
                             </Text>
                         </Pressable>
 
+                        <Text style={[T.bold, { marginTop: 14, marginBottom: 8 }]}>
+                            Acciones de la cuenta
+                        </Text>
+                        <View style={{gap:5}}>
+                            <View style={{ flexDirection: 'row' }}>
+                                <Boton
+                                    texto="Dar de baja"
+                                    tipo="rechazar"
+                                    style={{ flex: 1, marginRight: 8 }}
+                                />
+                            </View>
+                            <View style={{ flexDirection: 'row' }}>
+                                <Boton
+                                    texto="Hacer administrador"
+                                    tipo="aceptar"
+                                    style={{ flex: 1, marginRight: 8 }}
+                                />
+                            </View>
+                            <View style={{ flexDirection: 'row' }}>
+                                <Boton
+                                    texto="Quitar administrador"
+                                    tipo="rechazar"
+                                    style={{ flex: 1, marginRight: 8 }}
+                                />
+                            </View>
+                        </View>
+
                     </Tarjeta>
 
                 </ScrollView>

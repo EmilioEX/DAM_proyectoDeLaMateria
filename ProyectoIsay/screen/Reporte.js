@@ -7,6 +7,7 @@ import {TextoERG} from '../components/TextoERG.js';
 import {BubbleTextERG} from '../components/BubbleTextERG.js';
 import {BtnERG} from '../components/BtnERG.js';
 import {StyleSheet, View, ScrollView} from 'react-native';
+import {Boton} from '../components';
 
 //Datos de ejemplo de las opciones (activa = aparece seleccionada)
 const atajos=[
@@ -138,9 +139,13 @@ export default function Reporte(){
                 ))}
               </View>
             </View>
-
-            <BtnERG texto="Generar reporte" btn={styles.btnGenerar} txt={styles.txtActivo}/>
-
+            <View style={{ flexDirection: 'row' }}>
+              <Boton
+                  texto="Generar Reporte"
+                  tipo="aceptar"
+                  style={{ flex: 1, marginRight: 8 }}
+              />
+            </View>
           </ScrollView>
         </TarjetaMainERG>
         <StatusBar style="auto"/>
