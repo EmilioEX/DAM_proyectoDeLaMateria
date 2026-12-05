@@ -1,9 +1,9 @@
 
 import { Text, View, Pressable, StyleSheet } from "react-native";
 
-export default function TextoLink({linkTexto}){
+export default function TextoLink({linkTexto, onPress}){
     return(
-        <Pressable>
+        <Pressable onPress={onPress}>
             <Text style = {styles.texto}>{linkTexto}</Text>
         </Pressable>
     )

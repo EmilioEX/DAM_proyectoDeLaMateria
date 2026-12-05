@@ -6,7 +6,7 @@ import InputPersonalizado from "../components/InputPersonalizado";
 import Boton from "../components/Boton";
 import TextoLink from "../components/TextoLink";
 
-export default function SesionScreen(){
+export default function SesionScreen({onLoginSuccess, onGoToRegister}){
 
     const [correo, setCorreo] = useState('')
     const [password, setPassword ] = useState('')
@@ -32,9 +32,11 @@ export default function SesionScreen(){
                 <Boton
                     style = {{marginTop: 40}}
                     textoBoton = {'INICIAR SESIÓN'}
+                    onPress={onLoginSuccess}
                 />
                 <TextoLink
                     linkTexto = {'Registrarse'}
+                    onPress={onGoToRegister}
                 />
 
             </View>

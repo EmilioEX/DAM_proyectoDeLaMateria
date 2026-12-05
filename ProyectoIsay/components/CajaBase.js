@@ -1,13 +1,26 @@
+import { Text, View, StyleSheet, Image, Pressable } from "react-native";
 
+export default function CajaBase({
+    nombre,
+    hrs,
+    calificacion,
+    creador,
+    mostrarInformacion = true,
+    mostrarEtiqueta = false,
+    ancho = '48%',
+    alto,
+    ladoEtiqueta = 'flex-start',
+    ocuparEspacio = false,
+    imagenCorazon = require('../assets/img/corazon.png'),
+    onPressCaja,
+    onPressEtiqueta,
+}) {
 
-import { Text, View, StyleSheet, Image } from "react-native";
-
-export default function CajaBase({ nombre, hrs, calificacion, creador, mostrarInformacion = true, mostrarEtiqueta = false, ancho = '48%', alto, ladoEtiqueta = 'flex-start', ocuparEspacio = false, imagenCorazon = require('../assets/img/corazon.png') }) {
     return (
         <View style={[styles.container, { width: ancho, height: alto }]}>
 
-            {mostrarInformacion && (
-                <>
+            {mostrarInformacion ? (
+                <Pressable onPress={onPressCaja}>
                     <View style={styles.corazon}>
                         <Text style={styles.texto}>{nombre}</Text>
                         <Image
@@ -39,15 +52,28 @@ export default function CajaBase({ nombre, hrs, calificacion, creador, mostrarIn
                         />
                         <Text style={styles.texto}>{creador}</Text>
                     </View>
-                </>
+                </Pressable>
+            ) : (
+                <Pressable
+                    onPress={onPressCaja}
+                    style={{ flex: 1 }}
+                />
             )}
 
             {mostrarEtiqueta && (
-                <View style={[styles.etiquetaContenedor, { alignItems: ladoEtiqueta, flex: ocuparEspacio ? 1 : 0 }]}>
-                    <Image
-                        source={require('../assets/img/etiqueta.png')}
-                        style={styles.etiqueta}
-                    />
+                <View style={[
+                    styles.etiquetaContenedor,
+                    {
+                        alignItems: ladoEtiqueta,
+                        flex: ocuparEspacio ? 1 : 0
+                    }
+                ]}>
+                    <Pressable onPress={onPressEtiqueta}>
+                        <Image
+                            source={require('../assets/img/etiqueta.png')}
+                            style={styles.etiqueta}
+                        />
+                    </Pressable>
                 </View>
             )}
 

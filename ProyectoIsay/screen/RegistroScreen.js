@@ -6,7 +6,7 @@ import InputPersonalizado from "../components/InputPersonalizado";
 import Boton from "../components/Boton";
 import TextoLink from "../components/TextoLink";
 
-export default function RegistroScreen(){
+export default function RegistroScreen({ onRegisterSuccess, onGoToLogin }){
 
     const [correo, setCorreo] = useState('')
     const [nombre, setNombre ] = useState('')
@@ -48,9 +48,11 @@ export default function RegistroScreen(){
                 <Boton
                     style = {{marginTop: 40}}
                     textoBoton = {'REGISTRARSE'}
+                    onPress={onRegisterSuccess}
                 />
                 <TextoLink
                     linkTexto = {'Iniciar Sesión'}
+                    onPress={onGoToLogin}
                 />
             </View>
         </SafeAreaView>
