@@ -157,11 +157,17 @@ export function Boton({ texto, tipo, style, onPress }) {
   );
 }
 
-export function Campo({ etiqueta, multilinea }) {
+// CAMBIO: Se agregaron value, onChangeText, placeholder y keyboardType para capturar texto real
+export function Campo({ etiqueta, multilinea, value, onChangeText, placeholder, keyboardType }) {
   return (
     <View style={{ marginBottom: 14 }}>
       <Text style={[T.bold, { marginBottom: 6 }]}>{etiqueta}</Text>
       <TextInput
+        value={value}
+        onChangeText={onChangeText}
+        placeholder={placeholder}
+        placeholderTextColor="#52796f"
+        keyboardType={keyboardType}
         style={[
           s.input,
           multilinea && {
@@ -177,7 +183,8 @@ export function Campo({ etiqueta, multilinea }) {
   );
 }
 
-export function Buscador({ titulo, subtitulo, onBuscar }) {
+// CAMBIO: Se agregaron value, onChangeText y placeholder para que los buscadores filtren en tiempo real
+export function Buscador({ titulo, subtitulo, onBuscar, value, onChangeText, placeholder = 'Buscar...' }) {
   return (
     <Tarjeta>
       <Text style={T.bold}>{titulo}</Text>
@@ -189,7 +196,13 @@ export function Buscador({ titulo, subtitulo, onBuscar }) {
       ) : null}
 
       <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 4 }}>
-        <TextInput style={[s.input, { flex: 1, height: 36, paddingVertical: 0 }]} />
+        <TextInput
+          value={value}
+          onChangeText={onChangeText}
+          placeholder={placeholder}
+          placeholderTextColor="#52796f"
+          style={[s.input, { flex: 1, height: 36, paddingVertical: 0 }]}
+        />
         <Boton
           texto="Buscar"
           style={{ marginLeft: 8, paddingVertical: 7, paddingHorizontal: 12 }}
@@ -251,7 +264,8 @@ export function Reloj() {
   );
 }
 
-export function FilaEditar({ etiqueta, children }) {
+// CAMBIO: Se agregó onPressEditar para conectar el botón Editar en las pantallas de administración
+export function FilaEditar({ etiqueta, children, onPressEditar }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}>
       <View style={{ flex: 1 }}>
@@ -262,7 +276,7 @@ export function FilaEditar({ etiqueta, children }) {
         )}
       </View>
 
-      <Pressable style={s.editar}>
+      <Pressable onPress={onPressEditar} style={s.editar}>
         <Text style={{ color: C.claro, fontSize: 11, fontWeight: 'bold' }}>
           Editar
         </Text>

@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useState, useCallback } from 'react'; // CAMBIO: Hooks
 import { View, Text, ScrollView } from 'react-native';
-import { Pantalla, EncabezadoAdmin, Panel, Tarjeta, Avatar, Reloj, GraficaHoras, GraficaCreditos, Boton, C, T } from '../components';
+import { Pantalla, EncabezadoAdmin, Panel, Tarjeta, Avatar, GraficaHoras, GraficaCreditos, Boton, C, T } from '../components';
+import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router'; // CAMBIO: Navegación y params
+import { obtenerDashboardAdmin } from '../repositories/adminRepository'; // CAMBIO: Métricas SQLite
 
 function Dato({ titulo, valor }) {
-
     return (
         <View style={{
             backgroundColor: C.claro,
@@ -21,7 +22,7 @@ function Dato({ titulo, valor }) {
                 {titulo}
             </Text>
 
-            <Text style={{ fontSize: 11, color: C.negro }}>
+            <Text style={{ fontSize: 12, fontWeight: 'bold', color: C.negro, marginTop: 2 }}>
                 {valor}
             </Text>
         </View>
@@ -29,7 +30,6 @@ function Dato({ titulo, valor }) {
 }
 
 function Titulo({ texto }) {
-
     return (
         <View style={{
             backgroundColor: C.claro,
@@ -50,10 +50,35 @@ function Titulo({ texto }) {
 }
 
 export default function DashboardGeneral() {
+    const router = useRouter();
+    const { idUsuario } = useLocalSearchParams();
+
+    // CAMBIO: Estado con los indicadores reales calculados en SQLite
+    const [metricas, setMetricas] = useState({
+        tituloUsuario: 'Resumen Global del Sistema',
+        cursosRealizados: 0,
+        cursosCreados: 0,
+        creditosGanados: 0,
+        promedioCalificacion: 0,
+    });
+
+    useFocusEffect(
+        useCallback(() => {
+            let activo = true;
+            obtenerDashboardAdmin(idUsuario || null)
+                .then((datos) => {
+                    if (activo && datos) setMetricas(datos);
+                })
+                .catch((err) => console.error('Error en DashboardGeneral:', err));
+            return () => {
+                activo = false;
+            };
+        }, [idUsuario])
+    );
 
     return (
         <Pantalla>
-            <EncabezadoAdmin titulo={'Gestionar\nUsuario'} />
+            <EncabezadoAdmin titulo={'Dashboard\nGeneral'} />
 
             <Panel>
                 <ScrollView>
@@ -66,11 +91,12 @@ export default function DashboardGeneral() {
                             alignItems: 'center',
                             marginTop: 8
                         }}>
-                            <Avatar size={30} />
+                            <Avatar size={34} />
 
                             <View style={{ flex: 1, marginLeft: 10 }}>
-                                <Text style={T.bold}>Nombre de usuario</Text>
-                                <Reloj />
+                                {/* CAMBIO: Muestra el usuario filtrado o Resumen Global */}
+                                <Text style={T.bold}>{metricas.tituloUsuario}</Text>
+                                <Text style={T.normal}>Indicadores actualizados desde SQLite</Text>
                             </View>
                         </View>
                     </Tarjeta>
@@ -96,17 +122,22 @@ export default function DashboardGeneral() {
                             padding: 8,
                             alignSelf: 'flex-start'
                         }}>
-                            <Dato titulo={'Actividad\nReciente'} valor="" />
-                            <Dato titulo="Cursos Realizados" valor="####" />
-                            <Dato titulo="Cursos Creados" valor="####" />
-                            <Dato titulo="Créditos Ganados" valor="####" />
-                            <Dato titulo="Promedio de cursos calificados" valor="####" />
+                            <Dato titulo={'Actividad\nReciente'} valor="En vivo" />
+                            <Dato titulo="Cursos Realizados" valor={String(metricas.cursosRealizados)} />
+                            <Dato titulo="Cursos Creados" valor={String(metricas.cursosCreados)} />
+                            <Dato titulo="Créditos Ganados" valor={String(metricas.creditosGanados)} />
+                            <Dato
+                                titulo="Promedio de cursos calificados"
+                                valor={metricas.promedioCalificacion > 0 ? `${metricas.promedioCalificacion} ★` : '0.0'}
+                            />
                         </View>
 
                     </View>
 
+                    {/* CAMBIO: Navega a la pantalla de filtros de reporte (/admin/filtoReporte) */}
                     <Boton
                         texto="Generar Reporte"
+                        onPress={() => router.push('/admin/filtoReporte')}
                         style={{
                             alignSelf: 'center',
                             paddingHorizontal: 40,

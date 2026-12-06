@@ -1,36 +1,56 @@
-//COMPONENTE PARA MOSTRAR LAS HORAS
+// COMPONENTE PARA MOSTRAR LAS HORAS / CRÉDITOS
 
-// COMPONENTE PARA MOSTRAR LAS HORAS
-
+import { useState, useCallback } from "react";
 import { Pressable, Text, View, StyleSheet, Image } from "react-native";
-import { useRouter } from "expo-router";
+import { useRouter, useFocusEffect } from "expo-router";
+import { getUsuarioActual } from "../repositories/sesionState"; // CAMBIO: Sin importar app/_layout
+import { obtenerResumenCreditos } from "../repositories/intercambioRepository";
 
 export default function Horas({ hrs }) {
-
     const router = useRouter();
+    const [creditos, setCreditos] = useState(() => getUsuarioActual()?.creditos ?? 0);
+
+    useFocusEffect(
+        useCallback(() => {
+            let activo = true;
+            const user = getUsuarioActual();
+            if (!user?.id_usuario) return;
+
+            obtenerResumenCreditos(user.id_usuario)
+                .then((res) => {
+                    if (activo) {
+                        setCreditos(res.disponibles);
+                    }
+                })
+                .catch((err) => console.error("Error al cargar créditos en Horas:", err));
+
+            return () => {
+                activo = false;
+            };
+        }, [])
+    );
+
+    const valorMostrar = hrs !== undefined ? hrs : creditos;
 
     return (
         <View style={styles.container}>
             <Pressable
                 style={styles.press}
                 onPress={() => router.push('/creditos')}
-                
             >
                 <Image
                     source={require('../assets/img/Reloj.png')}
                     style={styles.reloj}
                 />
-                <Text style={styles.horas}>{hrs}</Text>
+                <Text style={styles.horas}>{valorMostrar}</Text>
             </Pressable>
         </View>
     );
 }
 
-//"#cad2c5","#84a98c","#52796f","#354f52","#2f3e46"
 const styles = StyleSheet.create({
     container: {
         alignItems: 'flex-start',
-
     },
     press: {
         flexDirection: 'row',

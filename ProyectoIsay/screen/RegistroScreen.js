@@ -1,10 +1,13 @@
 //SCREEN PARA EL REGSITRO
 
-import { SafeAreaView, View, Text, StyleSheet} from "react-native";
+// CAMBIO: Se agregó Alert de react-native para confirmar registro o avisar errores
+import { SafeAreaView, View, Text, StyleSheet, Alert } from "react-native";
 import { useState } from "react";
 import InputPersonalizado from "../components/InputPersonalizado";
 import Boton from "../components/Boton";
 import TextoLink from "../components/TextoLink";
+// CAMBIO: Se importó registrarUsuario desde usuarioRepository
+import { registrarUsuario } from "../repositories/usuarioRepository";
 
 export default function RegistroScreen({ onRegisterSuccess, onGoToLogin }){
 
@@ -12,6 +15,50 @@ export default function RegistroScreen({ onRegisterSuccess, onGoToLogin }){
     const [nombre, setNombre ] = useState('')
     const [telefono, setTelefono] = useState('')
     const [password, setPassword ] = useState('')
+    // CAMBIO: Estado para evitar registros dobles mientras guarda
+    const [cargando, setCargando] = useState(false)
+
+    // CAMBIO: Función para validar campos y guardar el nuevo usuario en SQLite
+    async function manejarRegistro() {
+        if (!correo.trim() || !nombre.trim() || !password.trim()) {
+            Alert.alert('Campos incompletos', 'Completa correo, nombre completo y contraseña.');
+            return;
+        }
+
+        try {
+            setCargando(true);
+            const nuevoId = await registrarUsuario({
+                correo,
+                nombreCompleto: nombre,
+                telefono,
+                contrasena: password,
+            });
+
+            Alert.alert('Registro exitoso', `Usuario guardado con ID: ${nuevoId}`, [
+                {
+                    text: 'Ir a Iniciar Sesión',
+                    onPress: () => {
+                        setCorreo('');
+                        setNombre('');
+                        setTelefono('');
+                        setPassword('');
+                        if (typeof onRegisterSuccess === 'function') {
+                            onRegisterSuccess();
+                        }
+                    },
+                },
+            ]);
+        } catch (error) {
+            const mensaje = String(error?.message || error);
+            if (mensaje.includes('UNIQUE')) {
+                Alert.alert('Correo duplicado', 'Ese correo electrónico ya está registrado.');
+            } else {
+                Alert.alert('Error al registrar', mensaje);
+            }
+        } finally {
+            setCargando(false);
+        }
+    }
 
     return(
         <SafeAreaView style = {styles.container}>
@@ -46,9 +93,10 @@ export default function RegistroScreen({ onRegisterSuccess, onGoToLogin }){
                 />
 
                 <Boton
-                    style = {{marginTop: 40}}
-                    textoBoton = {'REGISTRARSE'}
-                    onPress={onRegisterSuccess}
+                    // CAMBIO: Opacidad, texto y onPress conectados a manejarRegistro
+                    style = {{marginTop: 40, opacity: cargando ? 0.6 : 1}}
+                    textoBoton = {cargando ? 'GUARDANDO...' : 'REGISTRARSE'}
+                    onPress={manejarRegistro}
                 />
                 <TextoLink
                     linkTexto = {'Iniciar Sesión'}

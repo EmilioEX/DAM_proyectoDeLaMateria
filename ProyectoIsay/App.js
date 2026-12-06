@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react'; // CAMBIO: Se agregó useEffect para inicializar SQLite al arrancar
 import { View, Text, ScrollView, Pressable, SafeAreaView, StyleSheet } from 'react-native';
 import { margenSuperior } from './components';
+import { initDatabase } from './database/db'; // CAMBIO: Se importó initDatabase
 
 import CategoriaScreen from './screen/CategoriaScreen';
 import CursoDispScreen from './screen/CursoDispScreen';
@@ -60,14 +61,47 @@ const pantallas = [
 ];
 
 export default function App() {
-    const [actual, setActual] = useState(null);
+    // CAMBIO: Inicia en 1 ('Inicio de Sesión') para que el login sea la primera pantalla al abrir
+    const [actual, setActual] = useState(1);
+    // CAMBIO: Estados para saber si SQLite está listo y guardar el usuario autenticado
+    const [bdLista, setBdLista] = useState(false);
+    const [usuarioActual, setUsuarioActual] = useState(null);
+
+    // CAMBIO: Inicializa la base de datos SQLite al arrancar el programa
+    useEffect(() => {
+        let montado = true;
+        async function prepararBD() {
+            try {
+                await initDatabase();
+                if (montado) setBdLista(true);
+            } catch (error) {
+                console.error('Error al inicializar SQLite:', error);
+            }
+        }
+        prepararBD();
+        return () => {
+            montado = false;
+        };
+    }, []);
 
     if (actual !== null) {
         const PantallaElegida = pantallas[actual].componente;
 
+        // CAMBIO: Se pasan usuarioActual y navegación entre Login, Registro e Inicio
+        const propsExtra = {
+            usuario: usuarioActual,
+            onGoToLogin: () => setActual(1),
+            onGoToRegister: () => setActual(0),
+            onRegisterSuccess: () => setActual(1),
+            onLoginSuccess: (usuarioLogueado) => {
+                setUsuarioActual(usuarioLogueado);
+                setActual(2);
+            },
+        };
+
         return (
             <View style={estilos.contenedor}>
-                <PantallaElegida />
+                <PantallaElegida {...propsExtra} />
 
                 <SafeAreaView style={estilos.barraInferior}>
                     <Pressable
@@ -85,8 +119,13 @@ export default function App() {
             <View style={{ flex: 1, paddingTop: 20, paddingHorizontal: 20 }}>
                 <Text style={estilos.titulo}>Banco de Tiempo</Text>
 
+                {/* CAMBIO: Indica el estado de SQLite o el usuario con sesión activa */}
                 <Text style={estilos.subtitulo}>
-                    Elige la pantalla que quieres ver
+                    {bdLista
+                        ? usuarioActual
+                            ? `Sesión: ${usuarioActual.nombre} (${usuarioActual.creditos} créditos)`
+                            : 'BD SQLite lista — Elige la pantalla que quieres ver'
+                        : 'Cargando base de datos...'}
                 </Text>
 
                 <ScrollView>

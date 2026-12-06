@@ -1,50 +1,88 @@
-
-import { SafeAreaView, View, StyleSheet, ScrollView } from "react-native";
+import { SafeAreaView, View, Text, StyleSheet, ScrollView } from "react-native";
+import { useState, useCallback } from "react";
 import BarraSuperior from "../components/BarraSuperior";
 import BarraInferior from "../components/BarraInferior";
 import TituloSeccion from "../components/TituloSeccion";
 import CajaBase from "../components/CajaBase";
-import { useRouter } from "expo-router";
+import { useRouter, useFocusEffect } from "expo-router";
+import { listarCategoriasActivas } from "../repositories/servicioRepository";
 
 export default function CategoriaScreen() {
     const router = useRouter();
+    const [categorias, setCategorias] = useState([]);
+    // CAMBIO: Filtro en vivo por nombre de categoría
+    const [busqueda, setBusqueda] = useState("");
 
-    const listaCategoriasCajas = Array.from({ length: 10 }, (_, index) => ({
-        id: index + 1,
-    }));
+    useFocusEffect(
+        useCallback(() => {
+            let activo = true;
+            async function cargarCategorias() {
+                try {
+                    const datos = await listarCategoriasActivas();
+                    if (activo) setCategorias(datos);
+                } catch (error) {
+                    console.error("Error al cargar categorías:", error);
+                }
+            }
+            cargarCategorias();
+            return () => {
+                activo = false;
+            };
+        }, [])
+    );
+
+    const termino = busqueda.trim().toLowerCase();
+    const categoriasFiltradas = termino
+        ? categorias.filter((c) => c.nombre_categoria?.toLowerCase().includes(termino))
+        : categorias;
 
     return (
         <SafeAreaView style={styles.container}>
             <View style={styles.superior}>
-                <BarraSuperior></BarraSuperior>
-                <TituloSeccion
-                    titulo={'CATEGORÍA'}
-                    mostrarAtras={true}
+                <BarraSuperior
+                    valor={busqueda}
+                    onChangeText={setBusqueda}
+                    onBuscar={setBusqueda}
+                    placeholder="Buscar categoría..."
                 />
+                <TituloSeccion titulo={'CATEGORÍA'} mostrarAtras={true} />
             </View>
-            <ScrollView showsVerticalScrollIndicator={false} style={styles.scroll}>
+            <ScrollView
+                showsVerticalScrollIndicator={false}
+                keyboardShouldPersistTaps="handled"
+                style={styles.scroll}
+            >
                 <View style={styles.contenido}>
-                    {listaCategoriasCajas.map((item) => (
-                        <CajaBase
-                            key={item.id}
-                            mostrarInformacion={false}
-                            mostrarEtiqueta={true}
-                            alto={130}
-                            ladoEtiqueta="flex-start"
-                            ocuparEspacio={true}
-                            onPressCaja={() =>
-                                router.push({
-                                    pathname: "/explorar/[categoria]",
-                                    params: { categoria: item.id },
-                                })
-                            }
-                        />
-                    ))}
+                    {categoriasFiltradas.length === 0 ? (
+                        <Text style={styles.vacio}>No se encontraron categorías.</Text>
+                    ) : (
+                        categoriasFiltradas.map((item) => (
+                            <CajaBase
+                                key={item.id_categoria}
+                                nombre={item.nombre_categoria}
+                                categoria={item.nombre_categoria}
+                                mostrarInformacion={false}
+                                mostrarEtiqueta={true}
+                                alto={130}
+                                ladoEtiqueta="flex-start"
+                                ocuparEspacio={true}
+                                onPressCaja={() =>
+                                    router.push({
+                                        pathname: "/explorar/[categoria]",
+                                        params: {
+                                            categoria: item.id_categoria,
+                                            nombreCategoria: item.nombre_categoria,
+                                        },
+                                    })
+                                }
+                            />
+                        ))
+                    )}
                 </View>
             </ScrollView>
             {/*<BarraInferior />*/}
         </SafeAreaView>
-    )
+    );
 }
 
 const styles = StyleSheet.create({
@@ -69,13 +107,19 @@ const styles = StyleSheet.create({
         borderColor: '#354f52'
     },
     contenido: {
+        width: '100%',
         padding: 15,
         borderRadius: 20,
         borderColor: '#2f3e46',
         flexDirection: 'row',
         flexWrap: 'wrap',
         justifyContent: 'space-between',
-        alignSelf: 'center',
-
+    },
+    vacio: {
+        width: '100%',
+        textAlign: 'center',
+        color: '#354f52',
+        fontWeight: 'bold',
+        paddingVertical: 20,
     },
 });

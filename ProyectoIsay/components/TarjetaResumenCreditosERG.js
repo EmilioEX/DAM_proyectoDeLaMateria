@@ -1,63 +1,77 @@
-import {View, StyleSheet, Pressable} from 'react-native';
-import {BubbleTextERG} from './BubbleTextERG.js';
-import {TextoERG} from './TextoERG.js';
-import {EncabezadoERG} from './EncabezadoERG.js';
+import { View, StyleSheet, Pressable } from 'react-native';
+import { BubbleTextERG } from './BubbleTextERG.js';
+import { TextoERG } from './TextoERG.js';
+import { EncabezadoERG } from './EncabezadoERG.js';
 import Ionicons from '@react-native-vector-icons/ionicons';
 
-export const TarjetaResumenCreditosERG=({onPress})=>{
-    const Contenedor=onPress?Pressable:View;
+// CAMBIO: Recibe los datos del movimiento o curso tomado
+export const TarjetaResumenCreditosERG = ({
+    onPress,
+    etiquetaSuperior = '+- # Créditos',
+    nombre = 'Nombre',
+    hrs = 'Hrs',
+    calificacion = 'Calificación',
+    creador = 'Creador',
+    categoria = 'Categoría',
+    esFavorito = false,
+}) => {
+    const Contenedor = onPress ? Pressable : View;
 
-    return(
+    return (
         <View style={styles.main}>
             <View style={styles.boxBubble}>
-                <BubbleTextERG texto="+- # Créditos"/>
+                <BubbleTextERG texto={etiquetaSuperior} />
             </View>
-            <Contenedor style={styles.card} {...(onPress?{onPress}:{})}>
+            <Contenedor style={styles.card} {...(onPress ? { onPress } : {})}>
                 <View style={styles.boxRow}>
-                    <EncabezadoERG texto="Nombre" style={{alignItems:'flex-start'}}/>
-                    <View style={{alignSelf:'flex-start'}}>
-                        <Ionicons name="heart-outline" size={28} color="#000"/>
+                    <EncabezadoERG texto={nombre} style={{ alignItems: 'flex-start' }} />
+                    <View style={{ alignSelf: 'flex-start' }}>
+                        <Ionicons
+                            name={esFavorito ? 'heart' : 'heart-outline'}
+                            size={28}
+                            color={esFavorito ? '#900' : '#000'}
+                        />
                     </View>
                 </View>
                 <View style={styles.boxRow}>
-                    <Ionicons name="time-outline" size={22} color="#000"/>
-                    <TextoERG texto="Hrs"/>
+                    <Ionicons name="time-outline" size={22} color="#000" />
+                    <TextoERG texto={hrs} />
                 </View>
                 <View style={styles.boxRow}>
-                    <Ionicons name="star" size={22} color="orange"/>
-                    <TextoERG texto="Calificación"/>
+                    <Ionicons name="star" size={22} color="orange" />
+                    <TextoERG texto={calificacion} />
                 </View>
                 <View style={styles.boxRow}>
-                    <Ionicons name="person" size={22} color="#fff"/>
-                    <TextoERG texto="Creador"/>
+                    <Ionicons name="person" size={22} color="#fff" />
+                    <TextoERG texto={creador} />
                 </View>
-                <View style={[styles.boxRow, {alignSelf:"flex-end"}]}>
-                    <Ionicons name="pricetag" size={22} color="#900"/>
-                    <TextoERG texto="Categoría"/>
+                <View style={[styles.boxRow, { alignSelf: 'flex-end' }]}>
+                    <Ionicons name="pricetag" size={22} color="#900" />
+                    <TextoERG texto={categoria} />
                 </View>
             </Contenedor>
         </View>
     );
-}
+};
 
-const styles=StyleSheet.create({
-    main:{
-        flexDirection:'column',
-        gap:8,
+const styles = StyleSheet.create({
+    main: {
+        flexDirection: 'column',
+        gap: 8,
     },
-    boxBubble:{
-        alignSelf:'flex-start',   // la burbuja se ajusta a su texto, no se estira
+    boxBubble: {
+        alignSelf: 'flex-start',
     },
-    card:{
-        flexDirection:'column',
-        backgroundColor:'#84a98c',
-        borderRadius:15,
-        padding:18,
-        gap:5,
+    card: {
+        flexDirection: 'column',
+        backgroundColor: '#84a98c',
+        borderRadius: 15,
+        padding: 18,
+        gap: 5,
     },
-    boxRow:{
-        flexDirection:'row',
-        alignItems:'center',
-        gap:5,
+    boxRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 5,
     },
-})
+});

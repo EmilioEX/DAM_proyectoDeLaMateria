@@ -1,10 +1,87 @@
-import React from 'react';
-import { View, Text, ScrollView, Pressable } from 'react-native';
-import { Pantalla, EncabezadoAdmin, Panel, Buscador, Chip, Tarjeta, Avatar, Reloj, Boton, C, T } from '../components';
-import { useRouter } from 'expo-router'
+import React, { useState, useCallback } from 'react'; // CAMBIO: Hooks
+import { View, Text, ScrollView, Pressable, TextInput, Alert } from 'react-native'; // CAMBIO: TextInput y Alert
+import { Pantalla, EncabezadoAdmin, Panel, Buscador, Chip, Tarjeta, Avatar, Boton, C, T } from '../components';
+import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router'; // CAMBIO: Parámetros y foco
+import {
+    listarUsuariosAdmin,
+    actualizarDatosUsuario,
+    cambiarEstadoUsuario,
+    cambiarRolUsuario,
+} from '../repositories/adminRepository'; // CAMBIO: Consultas y acciones SQLite
 
 export default function GestionarUsuario() {
     const router = useRouter();
+    const { q } = useLocalSearchParams();
+
+    const [busqueda, setBusqueda] = useState(q ? String(q) : '');
+    const [usuarios, setUsuarios] = useState([]);
+    const [seleccionado, setSeleccionado] = useState(null);
+
+    // CAMBIO: Estados para edición inline del usuario seleccionado
+    const [editando, setEditando] = useState(false);
+    const [nombreEdit, setNombreEdit] = useState('');
+    const [apellidoEdit, setApellidoEdit] = useState('');
+    const [telefonoEdit, setTelefonoEdit] = useState('');
+
+    const cargarUsuarios = useCallback(async (texto = busqueda) => {
+        const lista = await listarUsuariosAdmin(texto);
+        setUsuarios(lista);
+        setSeleccionado((prev) => {
+            if (lista.length === 0) return null;
+            const encontrado = prev && lista.find((u) => u.id_usuario === prev.id_usuario);
+            return encontrado || lista[0];
+        });
+    }, [busqueda]);
+
+    useFocusEffect(
+        useCallback(() => {
+            cargarUsuarios(busqueda).catch((err) => console.error('Error en GestionarUsuario:', err));
+        }, [cargarUsuarios, busqueda])
+    );
+
+    // CAMBIO: Activa edición o guarda los cambios del usuario
+    async function manejarEditar() {
+        if (!seleccionado) return;
+        if (!editando) {
+            setNombreEdit(seleccionado.nombre);
+            setApellidoEdit(seleccionado.apellido);
+            setTelefonoEdit(seleccionado.telefono || '');
+            setEditando(true);
+            return;
+        }
+
+        if (!nombreEdit.trim() || !apellidoEdit.trim()) {
+            Alert.alert('Campos requeridos', 'Nombre y apellido no pueden quedar vacíos.');
+            return;
+        }
+
+        await actualizarDatosUsuario({
+            idUsuario: seleccionado.id_usuario,
+            nombre: nombreEdit,
+            apellido: apellidoEdit,
+            telefono: telefonoEdit,
+        });
+        setEditando(false);
+        await cargarUsuarios(busqueda);
+        Alert.alert('Usuario actualizado', 'Los datos se guardaron correctamente.');
+    }
+
+    async function manejarEstado(nuevoEstado) {
+        if (!seleccionado) return;
+        await cambiarEstadoUsuario({ idUsuario: seleccionado.id_usuario, estado: nuevoEstado });
+        await cargarUsuarios(busqueda);
+        Alert.alert('Estado actualizado', `El usuario ahora está ${nuevoEstado}.`);
+    }
+
+    async function manejarRol(nuevoRol) {
+        if (!seleccionado) return;
+        await cambiarRolUsuario({ idUsuario: seleccionado.id_usuario, idRol: nuevoRol });
+        await cargarUsuarios(busqueda);
+        Alert.alert(
+            'Rol actualizado',
+            nuevoRol === 1 ? 'El usuario ahora es Administrador.' : 'Se removieron permisos de Administrador.'
+        );
+    }
 
     return (
         <Pantalla>
@@ -13,129 +90,195 @@ export default function GestionarUsuario() {
             <Panel>
                 <ScrollView>
 
-                    <Buscador titulo="Buscar por nombre de usuario" />
+                    <Buscador
+                        titulo="Buscar por nombre de usuario"
+                        value={busqueda}
+                        onChangeText={setBusqueda}
+                        onBuscar={() => cargarUsuarios(busqueda)}
+                    />
 
-                    <Chip texto="Coincidencias" style={{ marginBottom: 10 }} />
+                    <Chip texto={`Coincidencias (${usuarios.length})`} style={{ marginBottom: 10 }} />
 
                     <ScrollView horizontal style={{ marginBottom: 12 }}>
-                        {[1, 2, 3, 4].map((i) => {
+                        {usuarios.map((u) => {
+                            const activo = seleccionado?.id_usuario === u.id_usuario;
                             return (
-                                <View
-                                    key={i}
+                                <Pressable
+                                    key={u.id_usuario}
+                                    onPress={() => {
+                                        setSeleccionado(u);
+                                        setEditando(false);
+                                    }}
                                     style={{
-                                        width: 95,
-                                        backgroundColor: C.oscuro,
+                                        width: 105,
+                                        backgroundColor: activo ? C.verde : C.oscuro,
+                                        borderWidth: 2,
+                                        borderColor: activo ? C.negro : 'transparent',
                                         borderRadius: 14,
                                         padding: 10,
                                         alignItems: 'center',
-                                        marginRight: 10
+                                        marginRight: 10,
                                     }}
                                 >
                                     <Avatar size={36} />
 
-                                    <Text style={{
-                                        color: C.claro,
-                                        fontSize: 11,
-                                        fontWeight: 'bold',
-                                        textAlign: 'center',
-                                        marginTop: 6
-                                    }}>
-                                        Nombre de usuario
+                                    <Text
+                                        numberOfLines={2}
+                                        style={{
+                                            color: C.claro,
+                                            fontSize: 11,
+                                            fontWeight: 'bold',
+                                            textAlign: 'center',
+                                            marginTop: 6,
+                                        }}
+                                    >
+                                        {`${u.nombre} ${u.apellido}`}
                                     </Text>
-                                </View>
+                                </Pressable>
                             );
                         })}
                     </ScrollView>
 
-                    <Tarjeta>
-                        <View style={{
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                            marginBottom: 12
-                        }}>
-                            <Avatar size={42} />
-
-                            <View style={{ flex: 1, marginLeft: 10 }}>
-                                <Text style={T.bold}>Nombre de usuario</Text>
-                                <Reloj />
-                            </View>
-
-                            <Boton
-                                texto="Editar"
-                                tipo="oscuro"
-                                style={{
-                                    paddingVertical: 4,
-                                    paddingHorizontal: 10,
-                                    marginLeft: 8
-                                }}
-                            />
-                        </View>
-
-                        <Pressable onPress={() => router.push('/admin/historial')} style={{
-                            backgroundColor: C.oscuro,
-                            borderRadius: 14,
-                            padding: 16,
-                            alignItems: 'center',
-                            marginBottom: 10
-                        }}>
-                            <Text style={{ fontSize: 24 }}>📄</Text>
-
-                            <Text style={{
-                                color: C.claro,
-                                fontWeight: 'bold',
-                                marginTop: 4
+                    {seleccionado ? (
+                        <Tarjeta>
+                            <View style={{
+                                flexDirection: 'row',
+                                alignItems: 'center',
+                                marginBottom: 12
                             }}>
-                                Ver historial y favoritos
-                            </Text>
-                        </Pressable>
+                                <Avatar size={42} />
 
-                        <Pressable onPress={() => router.push('/admin/dashboard')} style={{
-                            backgroundColor: C.oscuro,
-                            borderRadius: 14,
-                            padding: 16,
-                            alignItems: 'center'
-                        }}>
-                            <Text style={{ fontSize: 22 }}>
-                                📈 📊 📝 ✏️
-                            </Text>
+                                <View style={{ flex: 1, marginLeft: 10 }}>
+                                    <Text style={T.bold}>
+                                        {`${seleccionado.nombre} ${seleccionado.apellido}`}
+                                    </Text>
+                                    <Text style={T.normal}>{seleccionado.correo}</Text>
+                                    <Text style={[T.normal, { fontWeight: 'bold' }]}>
+                                        {`${seleccionado.nombre_rol} • ${seleccionado.estado.toUpperCase()} • ${seleccionado.creditos} cr.`}
+                                    </Text>
+                                </View>
 
-                            <Text style={{
-                                color: C.claro,
-                                fontWeight: 'bold',
-                                marginTop: 4
-                            }}>
-                                Ver dashboard general
-                            </Text>
-                        </Pressable>
-
-                        <Text style={[T.bold, { marginTop: 14, marginBottom: 8 }]}>
-                            Acciones de la cuenta
-                        </Text>
-                        <View style={{gap:5}}>
-                            <View style={{ flexDirection: 'row' }}>
                                 <Boton
-                                    texto="Dar de baja"
-                                    tipo="rechazar"
-                                    style={{ flex: 1, marginRight: 8 }}
+                                    texto={editando ? 'Guardar' : 'Editar'}
+                                    tipo={editando ? 'aceptar' : 'oscuro'}
+                                    onPress={manejarEditar}
+                                    style={{
+                                        paddingVertical: 4,
+                                        paddingHorizontal: 10,
+                                        marginLeft: 8
+                                    }}
                                 />
                             </View>
-                            <View style={{ flexDirection: 'row' }}>
+
+                            {editando && (
+                                <View style={{ marginBottom: 12, gap: 6 }}>
+                                    <TextInput
+                                        value={nombreEdit}
+                                        onChangeText={setNombreEdit}
+                                        placeholder="Nombre"
+                                        style={{ backgroundColor: C.claro, borderRadius: 12, paddingHorizontal: 10, height: 36 }}
+                                    />
+                                    <TextInput
+                                        value={apellidoEdit}
+                                        onChangeText={setApellidoEdit}
+                                        placeholder="Apellido"
+                                        style={{ backgroundColor: C.claro, borderRadius: 12, paddingHorizontal: 10, height: 36 }}
+                                    />
+                                    <TextInput
+                                        value={telefonoEdit}
+                                        onChangeText={setTelefonoEdit}
+                                        placeholder="Teléfono"
+                                        style={{ backgroundColor: C.claro, borderRadius: 12, paddingHorizontal: 10, height: 36 }}
+                                    />
+                                </View>
+                            )}
+
+                            <Pressable
+                                onPress={() =>
+                                    router.push({
+                                        pathname: '/admin/historial',
+                                        params: { idUsuario: seleccionado.id_usuario },
+                                    })
+                                }
+                                style={{
+                                    backgroundColor: C.oscuro,
+                                    borderRadius: 14,
+                                    padding: 16,
+                                    alignItems: 'center',
+                                    marginBottom: 10
+                                }}
+                            >
+                                <Text style={{ fontSize: 22 }}>📚</Text>
+
+                                <Text style={{
+                                    color: C.claro,
+                                    fontWeight: 'bold',
+                                    marginTop: 4
+                                }}>
+                                    Ver historial y favoritos
+                                </Text>
+                            </Pressable>
+
+                            <Pressable
+                                onPress={() =>
+                                    router.push({
+                                        pathname: '/admin/dashboard',
+                                        params: { idUsuario: seleccionado.id_usuario },
+                                    })
+                                }
+                                style={{
+                                    backgroundColor: C.oscuro,
+                                    borderRadius: 14,
+                                    padding: 16,
+                                    alignItems: 'center'
+                                }}
+                            >
+                                <Text style={{ fontSize: 22 }}>📊</Text>
+
+                                <Text style={{
+                                    color: C.claro,
+                                    fontWeight: 'bold',
+                                    marginTop: 4
+                                }}>
+                                    Ver dashboard general
+                                </Text>
+                            </Pressable>
+
+                            <Text style={[T.bold, { marginTop: 14, marginBottom: 8 }]}>
+                                Acciones de la cuenta
+                            </Text>
+                            <View style={{ gap: 6 }}>
+                                {seleccionado.estado === 'activo' ? (
+                                    <Boton
+                                        texto="Dar de baja"
+                                        tipo="rechazar"
+                                        onPress={() => manejarEstado('inactivo')}
+                                    />
+                                ) : (
+                                    <Boton
+                                        texto="Reactivar cuenta"
+                                        tipo="aceptar"
+                                        onPress={() => manejarEstado('activo')}
+                                    />
+                                )}
                                 <Boton
                                     texto="Hacer administrador"
                                     tipo="aceptar"
-                                    style={{ flex: 1, marginRight: 8 }}
+                                    onPress={() => manejarRol(1)}
                                 />
-                            </View>
-                            <View style={{ flexDirection: 'row' }}>
                                 <Boton
                                     texto="Quitar administrador"
                                     tipo="rechazar"
-                                    style={{ flex: 1, marginRight: 8 }}
+                                    onPress={() => manejarRol(2)}
                                 />
                             </View>
-                        </View>
 
-                    </Tarjeta>
+                        </Tarjeta>
+                    ) : (
+                        <Text style={[T.bold, { textAlign: 'center', marginTop: 20 }]}>
+                            No se encontraron usuarios.
+                        </Text>
+                    )}
 
                 </ScrollView>
             </Panel>

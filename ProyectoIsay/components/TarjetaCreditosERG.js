@@ -1,58 +1,60 @@
-import {View, StyleSheet} from 'react-native';
-import {BubbleTextERG} from './BubbleTextERG.js';
+import { View, StyleSheet } from 'react-native';
+import { BubbleTextERG } from './BubbleTextERG.js';
 
-export const TarjetaCreditosERG=()=>{
-    return(
+// CAMBIO: Recibe disponibles, ganados y gastados desde SQLite
+export const TarjetaCreditosERG = ({ disponibles = 0, ganados = 0, gastados = 0 }) => {
+    return (
         <View style={styles.main}>
             <View style={styles.lista}>
                 <View style={styles.elemento}>
                     <View style={styles.etiqueta}>
-                        <BubbleTextERG texto="Créditos Disponibles"/>
+                        <BubbleTextERG texto="Créditos Disponibles" />
                     </View>
                     <View style={styles.valor}>
-                        <BubbleTextERG texto="###"/>
+                        <BubbleTextERG texto={String(disponibles)} />
                     </View>
                 </View>
                 <View style={styles.elemento}>
                     <View style={styles.etiqueta}>
-                        <BubbleTextERG texto="Créditos Ganados"/>
+                        <BubbleTextERG texto="Créditos Ganados" />
                     </View>
                     <View style={styles.valor}>
-                        <BubbleTextERG texto="###"/>
+                        <BubbleTextERG texto={String(ganados)} />
                     </View>
                 </View>
                 <View style={styles.elemento}>
                     <View style={styles.etiqueta}>
-                        <BubbleTextERG texto="Créditos Disponibles"/>
+                        {/* CAMBIO: Se corrigió la etiqueta duplicada a Créditos Gastados */}
+                        <BubbleTextERG texto="Créditos Gastados" />
                     </View>
                     <View style={styles.valor}>
-                        <BubbleTextERG texto="###"/>
+                        <BubbleTextERG texto={String(gastados)} />
                     </View>
                 </View>
             </View>
         </View>
     );
-}
+};
 
-const styles=StyleSheet.create({
-    main:{
-        backgroundColor:'#52796f',
-        borderRadius:15,
-        padding:12,
+const styles = StyleSheet.create({
+    main: {
+        backgroundColor: '#52796f',
+        borderRadius: 15,
+        padding: 12,
     },
-    lista:{
-        flexDirection:'column',
-        gap:8,
+    lista: {
+        flexDirection: 'column',
+        gap: 8,
     },
-    elemento:{
-        flexDirection:'row',
-        alignItems:'center',
-        gap:10,
+    elemento: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 10,
     },
-    etiqueta:{
-        flex:2,
+    etiqueta: {
+        flex: 2,
     },
-    valor:{
-        flex:1,
-    }
-})
+    valor: {
+        flex: 1,
+    },
+});

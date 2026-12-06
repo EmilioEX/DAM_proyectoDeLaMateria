@@ -1,59 +1,105 @@
 import { SafeAreaView, View, Text, StyleSheet, ScrollView } from "react-native";
+import { useState, useCallback } from "react";
 import BarraSuperior from "../components/BarraSuperior";
 import TituloSeccion from "../components/TituloSeccion";
 import BarraInferior from "../components/BarraInferior";
 import CajaBase from "../components/CajaBase";
-import { useRouter } from "expo-router"
+import { useRouter, useFocusEffect } from "expo-router";
+import { useSesion } from "../app/_layout";
+import { listarFavoritosUsuario, alternarFavorito } from "../repositories/intercambioRepository";
 
 export default function FavoritosScreen() {
     const router = useRouter();
+    const { usuario } = useSesion();
+    const [favoritos, setFavoritos] = useState([]);
+    const [busqueda, setBusqueda] = useState("");
 
-    const listaInicioCajas = Array.from({ length: 8 }, (_, index) => ({
-        id: index + 1,
-        nombre: 'Nombre',
-        hrs: 'Hrs',
-        calificacion: 'Calificación',
-        creador: 'Creador'
-    }));
+    const cargarFavoritos = useCallback(async () => {
+        if (!usuario?.id_usuario) return;
+        const lista = await listarFavoritosUsuario(usuario.id_usuario);
+        setFavoritos(lista);
+    }, [usuario?.id_usuario]);
+
+    useFocusEffect(
+        useCallback(() => {
+            cargarFavoritos().catch((err) => console.error("Error al cargar favoritos:", err));
+        }, [cargarFavoritos])
+    );
+
+    const termino = busqueda.trim().toLowerCase();
+    const favoritosFiltrados = termino
+        ? favoritos.filter(
+              (item) =>
+                  item.nombre_servicio?.toLowerCase().includes(termino) ||
+                  item.nombre_categoria?.toLowerCase().includes(termino) ||
+                  item.creador?.toLowerCase().includes(termino)
+          )
+        : favoritos;
 
     return (
         <SafeAreaView style={styles.container}>
             <View style={styles.superior}>
-                <BarraSuperior />
-                <TituloSeccion
-                    titulo={'FAVORITOS'}
-                    mostrarAtras={true}
+                <BarraSuperior
+                    valor={busqueda}
+                    onChangeText={setBusqueda}
+                    onBuscar={setBusqueda}
+                    placeholder="Buscar en favoritos..."
                 />
+                <TituloSeccion titulo={'FAVORITOS'} mostrarAtras={true} />
             </View>
-            <ScrollView showsVerticalScrollIndicator={false} style={styles.scroll}>
+            <ScrollView
+                showsVerticalScrollIndicator={false}
+                keyboardShouldPersistTaps="handled"
+                style={styles.scroll}
+            >
                 <View style={styles.contenido}>
-                    {listaInicioCajas.map((item) => (
-                        <CajaBase
-                            key={item.id}
-                            nombre={item.nombre}
-                            hrs={item.hrs}
-                            calificacion={item.calificacion}
-                            creador={item.creador}
-                            mostrarInformacion={true}
-                            mostrarEtiqueta={true}
-                            ladoEtiqueta="flex-end"
-                            imagenCorazon={require('../assets/img/corazonRojo.png')}
-                            ancho="100%"
-                            onPressCaja={() =>
-                                router.push({
-                                    pathname: "/curso/[id]/contenido",
-                                    params: { id: item.id },
-                                })
-                            }
-                        />
-                    ))}
+                    {favoritosFiltrados.length === 0 ? (
+                        <Text style={styles.vacio}>
+                            {termino
+                                ? `Sin favoritos que coincidan con "${busqueda}".`
+                                : "Aún no tienes cursos en favoritos."}
+                        </Text>
+                    ) : (
+                        favoritosFiltrados.map((item) => (
+                            <CajaBase
+                                key={item.id_servicio}
+                                nombre={item.nombre_servicio}
+                                hrs={`${item.duracion_horas} hrs`}
+                                calificacion={
+                                    item.calificacion_promedio > 0
+                                        ? `${item.calificacion_promedio} ★`
+                                        : 'Sin calif.'
+                                }
+                                creador={item.creador}
+                                categoria={item.nombre_categoria}
+                                mostrarInformacion={true}
+                                mostrarEtiqueta={true}
+                                ladoEtiqueta="flex-end"
+                                imagenCorazon={require('../assets/img/corazonRojo.png')}
+                                ancho="100%"
+                                onPressCorazon={async () => {
+                                    await alternarFavorito({
+                                        idUsuario: usuario.id_usuario,
+                                        idServicio: item.id_servicio,
+                                    });
+                                    cargarFavoritos();
+                                }}
+                                onPressCaja={() =>
+                                    router.push({
+                                        pathname: "/curso/[id]/contenido",
+                                        params: { id: item.id_servicio },
+                                    })
+                                }
+                            />
+                        ))
+                    )}
                 </View>
             </ScrollView>
             {/*<BarraInferior></BarraInferior>*/}
         </SafeAreaView>
-    )
+    );
 }
-//"#cad2c5","#84a98c","#52796f","#354f52","#2f3e46"
+
 const styles = StyleSheet.create({
     container: {
         flex: 1,
@@ -76,13 +122,19 @@ const styles = StyleSheet.create({
         alignItems: 'center',
     },
     contenido: {
+        width: '100%',
         padding: 15,
         borderRadius: 20,
         borderColor: '#2f3e46',
         flexDirection: 'row',
         flexWrap: 'wrap',
         justifyContent: 'space-between',
-        alignSelf: 'center',
-
     },
-})
+    vacio: {
+        width: '100%',
+        textAlign: 'center',
+        color: '#354f52',
+        fontWeight: 'bold',
+        paddingVertical: 20,
+    },
+});

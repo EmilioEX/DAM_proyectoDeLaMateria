@@ -1,52 +1,77 @@
-//BUSCADOR
+import { useState } from "react";
+import { View, TextInput, Pressable, StyleSheet } from "react-native";
+import Ionicons from '@react-native-vector-icons/ionicons';
 
-import { TextInput, Text, View, StyleSheet, Image,Pressable } from "react-native";
+export default function Buscador({
+    valor,
+    funcion,
+    onChangeText,
+    onBuscar,
+    placeholder = "Buscar",
+}) {
+    const [interno, setInterno] = useState("");
+    const texto = valor !== undefined ? valor : interno;
 
-export default function Buscador({valor, funcion}){
-    return(
-        <View style = {styles.container} >
+    function manejarCambio(nuevoTexto) {
+        if (valor === undefined) {
+            setInterno(nuevoTexto);
+        }
+        if (onChangeText) onChangeText(nuevoTexto);
+        if (funcion) funcion(nuevoTexto);
+    }
+
+    function ejecutarBusqueda() {
+        if (onBuscar) onBuscar(texto);
+    }
+
+    return (
+        <View style={styles.container}>
             <TextInput
-                style = {styles.input}
-                placeholder="Buscar"
-                placeholderTextColor={'#2f3e46'}
-                value={valor}
-                onChangeText={funcion}
+                value={texto}
+                onChangeText={manejarCambio}
+                placeholder={placeholder}
+                placeholderTextColor="#52796f"
+                returnKeyType="search"
+                onSubmitEditing={ejecutarBusqueda}
+                style={styles.input}
             />
-            <Pressable>
-                <Image
-                    source={require('../assets/img/Lupa.png')}
-                    style = {styles.lupa}
-                ></Image>
+
+            {texto.length > 0 && (
+                <Pressable
+                    onPress={() => {
+                        manejarCambio("");
+                        if (onBuscar) onBuscar("");
+                    }}
+                    hitSlop={8}
+                    style={{ marginRight: 6 }}
+                >
+                    <Ionicons name="close-circle" size={18} color="#52796f" />
+                </Pressable>
+            )}
+
+            <Pressable onPress={ejecutarBusqueda} hitSlop={8}>
+                <Ionicons name="search" size={20} color="#2f3e46" />
             </Pressable>
-            
         </View>
-    )
+    );
 }
 
-//"#cad2c5","#84a98c","#52796f","#354f52","#2f3e46"
 const styles = StyleSheet.create({
-    container:{
-        flex:1,
-        flexDirection:'row',
-        borderWidth: 1,
-        borderRadius: 25,
+    container: {
+        flex: 1,
+        flexDirection: 'row',
         alignItems: 'center',
-        paddingHorizontal: 12,
         backgroundColor: '#ffffff',
-        justifyContent: 'space-between',
-        height: 40,
+        borderRadius: 20,
+        borderWidth: 1,
         borderColor: '#2f3e46',
-        
+        height: 40,
+        paddingHorizontal: 12,
     },
-    input:{
-        flex:1,
-        outlineStyle: 'none',
-        fontWeigth: '500',
-        fontSize: 16,
-    },
-    lupa:{
-        width: 18,
-        height: 18,
-        resizeMode: 'contain',
+    input: {
+        flex: 1,
+        fontSize: 15,
+        color: '#2f3e46',
+        paddingVertical: 0,
     },
 });

@@ -1,10 +1,12 @@
 import { Text, View, StyleSheet, Image, Pressable } from "react-native";
+import Ionicons from '@react-native-vector-icons/ionicons'; // CAMBIO: Ícono de etiqueta (tag) usado en las demás pantallas
 
 export default function CajaBase({
     nombre,
     hrs,
     calificacion,
     creador,
+    categoria, // CAMBIO: Recibe el nombre de la categoría para mostrarlo junto al tag
     mostrarInformacion = true,
     mostrarEtiqueta = false,
     ancho = '48%',
@@ -14,6 +16,7 @@ export default function CajaBase({
     imagenCorazon = require('../assets/img/corazon.png'),
     onPressCaja,
     onPressEtiqueta,
+    onPressCorazon,
 }) {
 
     return (
@@ -22,11 +25,20 @@ export default function CajaBase({
             {mostrarInformacion ? (
                 <Pressable onPress={onPressCaja}>
                     <View style={styles.corazon}>
-                        <Text style={styles.texto}>{nombre}</Text>
-                        <Image
-                            source={imagenCorazon}
-                            style={styles.imgCorazon}
-                        />
+                        <Text style={[styles.texto, { flex: 1, paddingRight: 6 }]}>{nombre}</Text>
+                        {onPressCorazon ? (
+                            <Pressable onPress={onPressCorazon} hitSlop={8}>
+                                <Image
+                                    source={imagenCorazon}
+                                    style={styles.imgCorazon}
+                                />
+                            </Pressable>
+                        ) : (
+                            <Image
+                                source={imagenCorazon}
+                                style={styles.imgCorazon}
+                            />
+                        )}
                     </View>
 
                     <View style={styles.linea}>
@@ -56,8 +68,10 @@ export default function CajaBase({
             ) : (
                 <Pressable
                     onPress={onPressCaja}
-                    style={{ flex: 1 }}
-                />
+                    style={{ flex: 1, justifyContent: 'center' }}
+                >
+                    {nombre ? <Text style={styles.texto}>{nombre}</Text> : null}
+                </Pressable>
             )}
 
             {mostrarEtiqueta && (
@@ -68,11 +82,14 @@ export default function CajaBase({
                         flex: ocuparEspacio ? 1 : 0
                     }
                 ]}>
-                    <Pressable onPress={onPressEtiqueta}>
-                        <Image
-                            source={require('../assets/img/etiqueta.png')}
-                            style={styles.etiqueta}
-                        />
+                    {/* CAMBIO: Ícono pricetag rojo + nombre de categoría a un lado */}
+                    <Pressable onPress={onPressEtiqueta} style={styles.tagRow}>
+                        <Ionicons name="pricetag" size={18} color="#900" />
+                        {mostrarInformacion && categoria ? (
+                            <Text style={styles.textoTag} numberOfLines={1}>
+                                {categoria}
+                            </Text>
+                        ) : null}
                     </Pressable>
                 </View>
             )}
@@ -84,9 +101,9 @@ export default function CajaBase({
 const styles = StyleSheet.create({
     container: {
         backgroundColor: '#84a98c',
-        padding: 20,
+        padding: 16, // CAMBIO: Padding ligeramente ajustado para que textos y tag respiren bien
         borderRadius: 20,
-        marginBottom: 15,
+        marginBottom: 12, // CAMBIO: Separación vertical uniforme entre tarjetas
     },
     linea: {
         flexDirection: 'row',
@@ -109,17 +126,24 @@ const styles = StyleSheet.create({
         height: 20,
         resizeMode: 'contain',
     },
-    etiqueta: {
-        width: 110,
-        height: 30,
-        resizeMode: 'stretch',
+    // CAMBIO: Fila horizontal para el ícono de tag y el texto de categoría
+    tagRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 5,
+    },
+    textoTag: {
+        fontSize: 14,
+        fontWeight: 'bold',
+        color: '#2f3e46',
+        flexShrink: 1,
     },
     etiquetaContenedor: {
-        marginTop: 15,
+        marginTop: 14,
         justifyContent: 'flex-end',
     },
     texto: {
-        fontSize: 16,
+        fontSize: 15,
         fontWeight: 'bold',
         color: '#2f3e46',
     },

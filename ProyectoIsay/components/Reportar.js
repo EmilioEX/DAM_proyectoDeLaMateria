@@ -1,20 +1,36 @@
-import { View, Text, StyleSheet } from "react-native";
+// CAMBIO: Se agregó TextInput para escribir reseñas o reportes y props de control
+import { View, Text, StyleSheet, TextInput } from "react-native";
 import Boton from "./Boton";
 
-export default function Reporte({titulo, boton}){
-    return(
-        <View style = {styles.container}>
-            <Text style = {styles.texto}>{titulo}</Text>
-            <View style = {styles.contenido}>
+export default function Reporte({
+    titulo,
+    boton,
+    valor,
+    onChangeText,
+    placeholder = "Escribe aquí...",
+    onPress,
+}) {
+    return (
+        <View style={styles.container}>
+            <Text style={styles.texto}>{titulo}</Text>
+            <View style={styles.contenido}>
+                <TextInput
+                    value={valor}
+                    onChangeText={onChangeText}
+                    placeholder={placeholder}
+                    placeholderTextColor="#52796f"
+                    multiline
+                    style={styles.input}
+                />
             </View>
             <Boton
                 textoBoton={boton}
-                style={{width:'40%', alignSelf: 'flex-end'}}
-            ></Boton>
+                onPress={onPress}
+                style={{ width: '40%', alignSelf: 'flex-end' }}
+            />
         </View>
-    )
+    );
 }
-
 
 const styles = StyleSheet.create({
     container: {
@@ -36,7 +52,15 @@ const styles = StyleSheet.create({
         minHeight: 100,
         marginBottom: 10,
     },
-    texto:{
+    // CAMBIO: Estilo del campo multilínea dentro de la tarjeta
+    input: {
+        width: '100%',
+        minHeight: 80,
+        color: '#2f3e46',
+        fontSize: 14,
+        textAlignVertical: 'top',
+    },
+    texto: {
         backgroundColor: '#52796f',
         padding: 8,
         borderRadius: 20,

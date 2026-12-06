@@ -6,7 +6,8 @@ export default function RegistroRoute() {
 
     return (
         <RegistroScreen
-            onRegisterSuccess={() => router.replace('/inicioSesion')}
+            // CAMBIO: Redirige a '/(auth)/inicioSesion' al completar el registro
+            onRegisterSuccess={() => router.replace('/(auth)/inicioSesion')}
             onGoToLogin={() => router.back()}
         />
     );

@@ -1,4 +1,6 @@
-import { SafeAreaView, View, Text, StyleSheet, ScrollView, Image } from "react-native";
+import { SafeAreaView, View, Text, StyleSheet, ScrollView, Image, Alert } from "react-native"; // CAMBIO: Se agregó Alert
+import { useState, useCallback } from "react"; // CAMBIO: Hooks para estado y carga
+import { useLocalSearchParams, useFocusEffect, useRouter } from "expo-router"; // CAMBIO: Lee el id de la ruta
 import BarraSuperior from "../components/BarraSuperior";
 import TituloSeccion from "../components/TituloSeccion";
 import BarraInferior from "../components/BarraInferior";
@@ -6,12 +8,95 @@ import CajaBase from "../components/CajaBase";
 import CajaDesc from "../components/CajaDesc";
 import Boton from "../components/Boton";
 import Reporte from "../components/Reportar";
+import { useSesion } from "../app/_layout"; // CAMBIO: Usuario activo
+import {
+    obtenerDetalleServicio,
+    solicitarServicio,
+    crearReporte,
+    alternarFavorito,
+} from "../repositories/intercambioRepository"; // CAMBIO: Consultas e inserciones SQLite
 
 export default function SolicitarCursoScreen() {
+    const router = useRouter();
+    // CAMBIO: Obtiene el ID del curso desde /curso/[id]/solicitar
+    const { id } = useLocalSearchParams();
+    const { usuario } = useSesion();
 
-    const reseñaLista = Array.from({length: 3}, (_, index) => ({
-        id: index +1,
-    }))
+    const [servicio, setServicio] = useState(null);
+    const [resenas, setResenas] = useState([]);
+    const [textoReporte, setTextoReporte] = useState('');
+    const [esFavorito, setEsFavorito] = useState(false);
+
+    // CAMBIO: Carga datos reales del curso y sus reseñas desde SQLite
+    useFocusEffect(
+        useCallback(() => {
+            let activo = true;
+            const idCurso = id || 1;
+            obtenerDetalleServicio(idCurso)
+                .then((data) => {
+                    if (!activo || !data) return;
+                    setServicio(data.servicio);
+                    setResenas(data.resenas);
+                })
+                .catch((err) => console.error("Error al cargar curso:", err));
+            return () => {
+                activo = false;
+            };
+        }, [id])
+    );
+
+    // CAMBIO: Envía la solicitud del curso (dispara el trigger anti-auto-solicitud si es propio)
+    async function manejarSolicitar() {
+        if (!usuario?.id_usuario) {
+            Alert.alert("Sesión requerida", "Inicia sesión para solicitar un curso.");
+            return;
+        }
+        if (!servicio) return;
+
+        try {
+            await solicitarServicio({
+                idUsuario: usuario.id_usuario,
+                idServicio: servicio.id_servicio,
+            });
+            Alert.alert("Solicitud enviada", "Tu solicitud quedó registrada como pendiente.", [
+                { text: "OK", onPress: () => router.back() },
+            ]);
+        } catch (error) {
+            const msg = String(error?.message || error);
+            if (msg.includes("No puedes solicitar un servicio creado por ti mismo")) {
+                Alert.alert("Acción no permitida", "No puedes solicitar un curso creado por ti mismo.");
+            } else if (msg.includes("YA_SOLICITADO")) {
+                Alert.alert("Solicitud existente", "Ya tienes una solicitud activa para este curso.");
+            } else {
+                Alert.alert("Error", msg);
+            }
+        }
+    }
+
+    // CAMBIO: Guarda un reporte ligado a este curso en la tabla reporte
+    async function manejarEnviarReporte() {
+        if (!usuario?.id_usuario) {
+            Alert.alert("Sesión requerida", "Inicia sesión para reportar un problema.");
+            return;
+        }
+        if (!textoReporte.trim()) {
+            Alert.alert("Campo vacío", "Describe el problema antes de enviar.");
+            return;
+        }
+
+        try {
+            await crearReporte({
+                idUsuario: usuario.id_usuario,
+                idServicio: servicio?.id_servicio || null,
+                motivo: `Reporte en curso: ${servicio?.nombre_servicio || 'General'}`,
+                descripcion: textoReporte,
+            });
+            setTextoReporte('');
+            Alert.alert("Reporte enviado", "Tu reporte fue registrado para revisión del administrador.");
+        } catch (error) {
+            Alert.alert("Error al reportar", String(error?.message || error));
+        }
+    }
 
     return (
         <SafeAreaView style={styles.container}>
@@ -24,49 +109,86 @@ export default function SolicitarCursoScreen() {
             </View>
             <ScrollView showsVerticalScrollIndicator={false} style={styles.scroll}>
                 <View style={styles.contenido}>
+                    {/* CAMBIO: Ficha con los datos reales del servicio */}
                     <CajaBase
-                        nombre={'Nombre'}
-                        hrs={'Horas'}
-                        calificacion={'Calificación'}
-                        creador={'Creador'}
+                        nombre={servicio?.nombre_servicio || 'Cargando...'}
+                        hrs={servicio ? `${servicio.duracion_horas} hrs` : 'Hrs'}
+                        calificacion={
+                            servicio?.calificacion_promedio > 0
+                                ? `${servicio.calificacion_promedio} ★`
+                                : 'Sin calif.'
+                        }
+                        creador={servicio?.creador || 'Creador'}
                         mostrarInformacion={true}
                         mostrarEtiqueta={true}
                         ancho="100%"
                         ladoEtiqueta="flex-end"
+                        imagenCorazon={
+                            esFavorito
+                                ? require('../assets/img/corazonRojo.png')
+                                : require('../assets/img/corazon.png')
+                        }
+                        onPressCorazon={async () => {
+                            if (!usuario?.id_usuario || !servicio) return;
+                            const estado = await alternarFavorito({
+                                idUsuario: usuario.id_usuario,
+                                idServicio: servicio.id_servicio,
+                            });
+                            setEsFavorito(estado);
+                        }}
                     />
                     <CajaDesc
-                        nombre={'Descripción'}
-                    ></CajaDesc>
+                        nombre={servicio?.descripcion || 'Sin descripción disponible.'}
+                    />
                 </View>
-                
+
                 <Boton
-                    style={{width: '70%'}}
-                    textoBoton = {'SOLICITAR'}
+                    // CAMBIO: Conectado a manejarSolicitar
+                    style={{ width: '70%' }}
+                    textoBoton={'SOLICITAR'}
+                    onPress={manejarSolicitar}
                 />
 
-                <View style = {styles.reseñas}>
+                <View style={styles.reseñas}>
                     <Text style={styles.texto}>RESEÑAS</Text>
-                    <View style = {styles.linea}>
+                    <View style={styles.linea}>
                         <Image
                             source={require('../assets/img/estrella.png')}
-                            style = {styles.img}
-                        ></Image>
-                        <Text style = {styles.sub}>Calificación</Text>
+                            style={styles.img}
+                        />
+                        <Text style={styles.sub}>
+                            {servicio?.calificacion_promedio > 0
+                                ? `Promedio: ${servicio.calificacion_promedio} / 5`
+                                : 'Sin calificaciones aún'}
+                        </Text>
                     </View>
-                    {reseñaLista.map((item) =>(
+                    {/* CAMBIO: Lista real de reseñas del curso */}
+                    {resenas.length === 0 ? (
                         <CajaDesc
-                            key={item.id}
-                            nombre={'Usuario'}
-                            mostrarEstrellas={true}
+                            nombre={'Aún no hay reseñas para este curso.'}
                             colorFondo={"#52796f"}
-                        ></CajaDesc>
-                    ))}
+                        />
+                    ) : (
+                        resenas.map((item) => (
+                            <CajaDesc
+                                key={item.id_calificacion}
+                                nombre={`${item.autor} (${item.puntuacion} ★): ${item.comentario || 'Sin comentario'}`}
+                                mostrarEstrellas={true}
+                                colorFondo={"#52796f"}
+                            />
+                        ))
+                    )}
                 </View>
 
                 <Reporte
-                    titulo = {'Reportar Problema'}
+                    // CAMBIO: Conectado a textoReporte y manejarEnviarReporte
+                    titulo={'Reportar Problema'}
                     boton={'Enviar'}
-                ></Reporte>
+                    valor={textoReporte}
+                    onChangeText={setTextoReporte}
+                    placeholder={'Describe el problema con este curso...'}
+                    onPress={manejarEnviarReporte}
+                />
             </ScrollView>
             {/*<BarraInferior />*/}
         </SafeAreaView>
@@ -120,18 +242,17 @@ const styles = StyleSheet.create({
         borderWidth: 1,
         marginBottom: 50,
     },
-    img:{
+    img: {
         resizeMode: 'contain',
         width: 20,
-    }, 
-    sub:{
+    },
+    sub: {
         fontSize: 16,
         fontWeight: 'bold',
         marginLeft: 5,
         color: '#2f3e46',
-        
     },
-    linea:{
+    linea: {
         flexDirection: 'row',
         alignItems: 'center',
         marginTop: 10,

@@ -1,21 +1,104 @@
-import { SafeAreaView, View, Text, StyleSheet, ScrollView, Image } from "react-native";
+import { SafeAreaView, View, Text, StyleSheet, ScrollView, Image, Pressable, Alert } from "react-native"; // CAMBIO: Pressable y Alert
+import { useState, useCallback } from "react"; // CAMBIO: Hooks
+import { useLocalSearchParams, useFocusEffect } from "expo-router"; // CAMBIO: Parámetro id
 import BarraSuperior from "../components/BarraSuperior";
 import TituloSeccion from "../components/TituloSeccion";
 import BarraInferior from "../components/BarraInferior";
 import CajaBase from "../components/CajaBase";
 import CajaDesc from "../components/CajaDesc";
-import Boton from "../components/Boton";
 import Reporte from "../components/Reportar";
+import { useSesion } from "../app/_layout"; // CAMBIO: Usuario activo
+import {
+    obtenerDetalleServicio,
+    crearResena,
+    crearReporte,
+} from "../repositories/intercambioRepository"; // CAMBIO: Consultas e inserciones
 
 export default function VerCurso() {
+    // CAMBIO: Lee el id desde /curso/[id]/contenido
+    const { id } = useLocalSearchParams();
+    const { usuario } = useSesion();
 
-    const reseñaLista = Array.from({length: 3}, (_, index) => ({
-        id: index +1,
-    }))
+    const [servicio, setServicio] = useState(null);
+    const [habilidades, setHabilidades] = useState([]);
+    const [resenas, setResenas] = useState([]);
+    const [puntuacion, setPuntuacion] = useState(5);
+    const [textoResena, setTextoResena] = useState('');
+    const [textoReporte, setTextoReporte] = useState('');
 
-    const contenidoLista = Array.from({length: 4}, (_, index) => ({
-        id: index +1,
-    }))
+    // CAMBIO: Función reutilizable para cargar o refrescar el curso y sus reseñas
+    const cargarDetalle = useCallback(async () => {
+        const idCurso = id || 1;
+        const data = await obtenerDetalleServicio(idCurso);
+        if (!data) return;
+        setServicio(data.servicio);
+        setHabilidades(data.habilidades);
+        setResenas(data.resenas);
+    }, [id]);
+
+    useFocusEffect(
+        useCallback(() => {
+            cargarDetalle().catch((err) => console.error("Error en VerCurso:", err));
+        }, [cargarDetalle])
+    );
+
+    // CAMBIO: Registra la reseña en la tabla calificacion
+    async function manejarEnviarResena() {
+        if (!usuario?.id_usuario) {
+            Alert.alert("Sesión requerida", "Inicia sesión para escribir una reseña.");
+            return;
+        }
+        if (!textoResena.trim()) {
+            Alert.alert("Campo vacío", "Escribe un comentario para tu reseña.");
+            return;
+        }
+
+        try {
+            await crearResena({
+                idUsuario: usuario.id_usuario,
+                idServicio: servicio?.id_servicio,
+                puntuacion,
+                comentario: textoResena,
+            });
+            setTextoResena('');
+            await cargarDetalle();
+            Alert.alert("Reseña publicada", "Gracias por calificar este curso.");
+        } catch (error) {
+            const msg = String(error?.message || error);
+            if (msg.includes("SIN_INTERCAMBIO")) {
+                Alert.alert("Sin intercambio", "Solo puedes calificar cursos en los que hayas participado.");
+            } else if (msg.includes("UNIQUE")) {
+                Alert.alert("Ya calificado", "Ya registraste una calificación para este intercambio.");
+            } else {
+                Alert.alert("Error", msg);
+            }
+        }
+    }
+
+    // CAMBIO: Registra un reporte en la tabla reporte
+    async function manejarEnviarReporte() {
+        if (!usuario?.id_usuario) {
+            Alert.alert("Sesión requerida", "Inicia sesión para reportar.");
+            return;
+        }
+        if (!textoReporte.trim()) {
+            Alert.alert("Campo vacío", "Escribe la descripción del problema.");
+            return;
+        }
+
+        try {
+            await crearReporte({
+                idUsuario: usuario.id_usuario,
+                idServicio: servicio?.id_servicio || null,
+                motivo: `Problema en contenido: ${servicio?.nombre_servicio || 'Curso'}`,
+                descripcion: textoReporte,
+            });
+            setTextoReporte('');
+            Alert.alert("Reporte enviado", "El administrador revisará tu reporte.");
+        } catch (error) {
+            Alert.alert("Error", String(error?.message || error));
+        }
+    }
 
     return (
         <SafeAreaView style={styles.container}>
@@ -29,60 +112,110 @@ export default function VerCurso() {
             <ScrollView showsVerticalScrollIndicator={false} style={styles.scroll}>
                 <View style={styles.contenido}>
                     <CajaBase
-                        nombre={'Nombre'}
-                        hrs={'Horas'}
-                        calificacion={'Calificación'}
-                        creador={'Creador'}
+                        nombre={servicio?.nombre_servicio || 'Cargando...'}
+                        hrs={servicio ? `${servicio.duracion_horas} hrs` : 'Hrs'}
+                        calificacion={
+                            servicio?.calificacion_promedio > 0
+                                ? `${servicio.calificacion_promedio} ★`
+                                : 'Sin calif.'
+                        }
+                        creador={servicio?.creador || 'Creador'}
                         mostrarInformacion={true}
                         mostrarEtiqueta={true}
                         ancho="100%"
                         ladoEtiqueta="flex-end"
                     />
                     <CajaDesc
-                        nombre={'Descripción'}
-                    ></CajaDesc>
+                        nombre={servicio?.descripcion || 'Sin descripción.'}
+                    />
                 </View>
 
-                    <Text style = {styles.contTexto}>Contenido</Text>
-                    <View style = {styles.cont}>
-                        {contenidoLista.map((item) =>(
+                <Text style={styles.contTexto}>Contenido</Text>
+                <View style={styles.cont}>
+                    {/* CAMBIO: Lista de habilidades/temas asociados a la categoría del curso */}
+                    {habilidades.length === 0 ? (
+                        <CajaDesc
+                            nombre={servicio?.descripcion || 'Contenido general del curso'}
+                            colorFondo={"#52796f"}
+                        />
+                    ) : (
+                        habilidades.map((item) => (
                             <CajaDesc
-                                key={item.id}
-                                nombre={'Contenido'}
+                                key={item.id_habilidad}
+                                nombre={`${item.nombre_habilidad}: ${item.descripcion}`}
                                 colorFondo={"#52796f"}
-                            ></CajaDesc>
-                        ))}
-                    </View>
-                        
+                            />
+                        ))
+                    )}
+                </View>
 
-                <View style = {styles.reseñas}>
+                <View style={styles.reseñas}>
                     <Text style={styles.texto}>RESEÑAS</Text>
-                    <View style = {styles.linea}>
+                    <View style={styles.linea}>
                         <Image
                             source={require('../assets/img/estrella.png')}
-                            style = {styles.img}
-                        ></Image>
-                        <Text style = {styles.sub}>Calificación</Text>
+                            style={styles.img}
+                        />
+                        <Text style={styles.sub}>
+                            {servicio?.calificacion_promedio > 0
+                                ? `Promedio: ${servicio.calificacion_promedio} / 5`
+                                : 'Sin calificaciones'}
+                        </Text>
                     </View>
-                    {reseñaLista.map((item) =>(
+                    {resenas.length === 0 ? (
                         <CajaDesc
-                            key={item.id}
-                            nombre={'Reseña'}
-                            mostrarEstrellas={true}
+                            nombre={'Aún no hay reseñas registradas.'}
                             colorFondo={"#52796f"}
-                        ></CajaDesc>
+                        />
+                    ) : (
+                        resenas.map((item) => (
+                            <CajaDesc
+                                key={item.id_calificacion}
+                                nombre={`${item.autor} (${item.puntuacion} ★): ${item.comentario || 'Sin comentario'}`}
+                                mostrarEstrellas={true}
+                                colorFondo={"#52796f"}
+                            />
+                        ))
+                    )}
+                </View>
+
+                {/* CAMBIO: Selector rápido de estrellas (1 a 5) para la reseña */}
+                <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 8, marginTop: 6 }}>
+                    {[1, 2, 3, 4, 5].map((num) => (
+                        <Pressable
+                            key={num}
+                            onPress={() => setPuntuacion(num)}
+                            style={{
+                                backgroundColor: puntuacion === num ? '#354f52' : '#84a98c',
+                                paddingHorizontal: 12,
+                                paddingVertical: 6,
+                                borderRadius: 12,
+                            }}
+                        >
+                            <Text style={{ color: '#fff', fontWeight: 'bold' }}>{num} ★</Text>
+                        </Pressable>
                     ))}
                 </View>
-                
-                <Reporte
-                    titulo = {'Escribir Reseña'}
-                    boton={'Enviar Reseña'}
-                ></Reporte>
 
                 <Reporte
-                    titulo = {'Reportar Problema'}
+                    // CAMBIO: Formulario activo para publicar reseña
+                    titulo={'Escribir Reseña'}
+                    boton={'Enviar Reseña'}
+                    valor={textoResena}
+                    onChangeText={setTextoResena}
+                    placeholder={'Comparte tu experiencia en este curso...'}
+                    onPress={manejarEnviarResena}
+                />
+
+                <Reporte
+                    // CAMBIO: Formulario activo para reportar problema
+                    titulo={'Reportar Problema'}
                     boton={'Enviar'}
-                ></Reporte>
+                    valor={textoReporte}
+                    onChangeText={setTextoReporte}
+                    placeholder={'Describe el problema encontrado...'}
+                    onPress={manejarEnviarReporte}
+                />
             </ScrollView>
             {/*<BarraInferior />*/}
         </SafeAreaView>
@@ -136,22 +269,22 @@ const styles = StyleSheet.create({
         borderWidth: 1,
         marginBottom: 7,
     },
-    img:{
+    img: {
         resizeMode: 'contain',
         width: 20,
-    }, 
-    sub:{
+    },
+    sub: {
         fontSize: 16,
         fontWeight: 'bold',
         marginLeft: 5,
-        color:'#2f3e46',
+        color: '#2f3e46',
     },
-    linea:{
+    linea: {
         flexDirection: 'row',
         alignItems: 'center',
         marginTop: 10,
     },
-    cont:{
+    cont: {
         padding: 15,
         borderRadius: 20,
         borderColor: '#2f3e46',
@@ -161,7 +294,7 @@ const styles = StyleSheet.create({
         margin: 10,
         borderWidth: 1,
     },
-    contTexto:{
+    contTexto: {
         backgroundColor: '#52796f',
         padding: 8,
         borderRadius: 20,
