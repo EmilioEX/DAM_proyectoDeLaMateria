@@ -1,10 +1,36 @@
 import { getDatabase } from '../database/db';
 
+const CORREO_ADMIN_ROOT = 'admin@upq.edu.mx';
+
 // ==================== USUARIOS ====================
 
-export async function listarUsuariosAdmin(filtro = '') {
+export async function listarUsuariosAdmin(filtro = '', esRoot = false) {
   const db = await getDatabase();
   const q = `%${filtro.trim().toLowerCase()}%`;
+
+  // El Admin Root nunca aparece en la lista para evitar que sea modificado o dado de baja
+  if (esRoot) {
+    return db.getAllAsync(
+      `SELECT u.id_usuario,
+              u.id_rol,
+              u.nombre,
+              u.apellido,
+              u.correo,
+              u.telefono,
+              u.creditos,
+              u.fecha_registro,
+              u.estado,
+              r.nombre_rol
+       FROM usuario u
+       INNER JOIN rol r ON u.id_rol = r.id_rol
+       WHERE LOWER(u.correo) != ?
+         AND (LOWER(u.nombre || ' ' || u.apellido) LIKE ? OR LOWER(u.correo) LIKE ?)
+       ORDER BY u.id_usuario ASC;`,
+      [CORREO_ADMIN_ROOT, q, q]
+    );
+  }
+
+  // Un administrador de segundo nivel solo puede ver cuentas con rol 'Usuario'
   return db.getAllAsync(
     `SELECT u.id_usuario,
             u.id_rol,
@@ -18,15 +44,40 @@ export async function listarUsuariosAdmin(filtro = '') {
             r.nombre_rol
      FROM usuario u
      INNER JOIN rol r ON u.id_rol = r.id_rol
-     WHERE LOWER(u.nombre || ' ' || u.apellido) LIKE ?
-        OR LOWER(u.correo) LIKE ?
+     WHERE LOWER(u.correo) != ?
+       AND LOWER(r.nombre_rol) = 'usuario'
+       AND (LOWER(u.nombre || ' ' || u.apellido) LIKE ? OR LOWER(u.correo) LIKE ?)
      ORDER BY u.id_usuario ASC;`,
-    [q, q]
+    [CORREO_ADMIN_ROOT, q, q]
   );
 }
 
-export async function actualizarDatosUsuario({ idUsuario, nombre, apellido, telefono }) {
+async function verificarPermisoSobreObjetivo(db, idUsuario, esRoot) {
+  const objetivo = await db.getFirstAsync(
+    `SELECT u.id_usuario, u.id_rol, u.correo, r.nombre_rol
+     FROM usuario u
+     INNER JOIN rol r ON u.id_rol = r.id_rol
+     WHERE u.id_usuario = ? LIMIT 1;`,
+    [Number(idUsuario)]
+  );
+
+  if (!objetivo) {
+    throw new Error('El usuario seleccionado no existe.');
+  }
+
+  if ((objetivo.correo || '').trim().toLowerCase() === CORREO_ADMIN_ROOT) {
+    throw new Error('La cuenta del Administrador Root está protegida y no puede modificarse.');
+  }
+
+  if (!esRoot && (objetivo.id_rol === 1 || (objetivo.nombre_rol || '').toLowerCase() === 'administrador')) {
+    throw new Error('No tienes permisos para modificar otra cuenta de administrador.');
+  }
+}
+
+export async function actualizarDatosUsuario({ idUsuario, nombre, apellido, telefono, esRoot = false }) {
   const db = await getDatabase();
+  await verificarPermisoSobreObjetivo(db, idUsuario, esRoot);
+
   await db.runAsync(
     `UPDATE usuario
      SET nombre = ?, apellido = ?, telefono = ?
@@ -35,16 +86,23 @@ export async function actualizarDatosUsuario({ idUsuario, nombre, apellido, tele
   );
 }
 
-export async function cambiarEstadoUsuario({ idUsuario, estado }) {
+export async function cambiarEstadoUsuario({ idUsuario, estado, esRoot = false }) {
   const db = await getDatabase();
+  await verificarPermisoSobreObjetivo(db, idUsuario, esRoot);
+
   await db.runAsync(
     `UPDATE usuario SET estado = ? WHERE id_usuario = ?;`,
     [estado, Number(idUsuario)]
   );
 }
 
-export async function cambiarRolUsuario({ idUsuario, idRol }) {
+export async function cambiarRolUsuario({ idUsuario, idRol, esRoot = false }) {
   const db = await getDatabase();
+  if (!esRoot) {
+    throw new Error('Solo el Administrador Root puede asignar o quitar permisos de administrador.');
+  }
+  await verificarPermisoSobreObjetivo(db, idUsuario, esRoot);
+
   await db.runAsync(
     `UPDATE usuario SET id_rol = ? WHERE id_usuario = ?;`,
     [Number(idRol), Number(idUsuario)]
@@ -86,11 +144,17 @@ export async function listarServiciosAdmin(filtro = '') {
 
 export async function actualizarServicioAdmin({ idServicio, nombreServicio, duracionHoras, estado }) {
   const db = await getDatabase();
+  const horas = Number(duracionHoras);
+
+  if (!Number.isInteger(horas) || horas < 1) {
+    throw new Error('La duración debe ser un número entero de horas (mínimo 1).');
+  }
+
   await db.runAsync(
     `UPDATE servicio
      SET nombre_servicio = ?, duracion_horas = ?, estado = ?
      WHERE id_servicio = ?;`,
-    [nombreServicio.trim(), Number(duracionHoras), estado, Number(idServicio)]
+    [nombreServicio.trim(), horas, estado, Number(idServicio)]
   );
 }
 
@@ -290,7 +354,6 @@ export async function obtenerDashboardAdmin(idUsuario = null) {
 
 // ==================== REPORTES ====================
 
-// CAMBIO: Se eliminó r.fecha_reporte de la consulta y del ORDER BY
 export async function listarReportesAdmin(filtro = '') {
   const db = await getDatabase();
   const q = `%${filtro.trim().toLowerCase()}%`;

@@ -1,19 +1,19 @@
-
 import { TextInput, Text, View, StyleSheet } from "react-native";
 
-export default function InputPersonalizado({texto, relleno, valor, funcion}){
-    return(
-        <View style = {styles.container}>
-            <Text style= {styles.texto}>{texto}</Text>
+export default function InputPersonalizado({ texto, relleno, valor, funcion, ...props }) {
+    return (
+        <View style={styles.container}>
+            <Text style={styles.texto}>{texto}</Text>
             <TextInput
-                style = {styles.input}
+                style={styles.input}
                 placeholder={relleno}
-                value= {valor}
+                value={valor}
                 onChangeText={funcion}
                 placeholderTextColor='#52796f'
+                {...props}
             />
         </View>
-    )
+    );
 }
 
 const styles = StyleSheet.create({
@@ -30,7 +30,7 @@ const styles = StyleSheet.create({
         fontSize: 16,
         borderColor: '#52796f'
     },
-    texto:{
+    texto: {
         marginLeft: 10,
         marginBottom: 5,
         fontWeight: 'bold',

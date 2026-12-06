@@ -1,8 +1,8 @@
-import React, { useState, useCallback } from 'react'; // CAMBIO: Hooks
-import { View, Text, ScrollView, Pressable, TextInput, Alert } from 'react-native'; // CAMBIO: Controles
+import React, { useState, useCallback } from 'react';
+import { View, Text, ScrollView, Pressable, TextInput, Alert } from 'react-native';
 import { Pantalla, EncabezadoAdmin, Panel, Buscador, Chip, Tarjeta, FilaEditar, ImagenPH, Estrellas, Boton, C, T } from '../components';
-import { useLocalSearchParams, useFocusEffect } from 'expo-router'; // CAMBIO: Parámetro q y foco
-import { listarServiciosAdmin, actualizarServicioAdmin } from '../repositories/adminRepository'; // CAMBIO: SQLite
+import { useLocalSearchParams, useFocusEffect } from 'expo-router';
+import { listarServiciosAdmin, actualizarServicioAdmin } from '../repositories/adminRepository';
 
 export default function GestionarServicio() {
     const { q } = useLocalSearchParams();
@@ -35,24 +35,40 @@ export default function GestionarServicio() {
     async function guardarCambios({ nuevoNombre, nuevasHoras, nuevoEstado } = {}) {
         if (!seleccionado) return;
         const nombreFinal = nuevoNombre !== undefined ? nuevoNombre : seleccionado.nombre_servicio;
-        const horasFinal = nuevasHoras !== undefined ? Number(nuevasHoras) : seleccionado.duracion_horas;
         const estadoFinal = nuevoEstado !== undefined ? nuevoEstado : seleccionado.estado;
 
-        if (!nombreFinal.trim() || isNaN(horasFinal) || horasFinal <= 0) {
-            Alert.alert('Datos inválidos', 'Verifica el nombre y las horas del servicio.');
+        if (!nombreFinal.trim()) {
+            Alert.alert('Datos inválidos', 'El nombre del servicio no puede quedar vacío.');
             return;
         }
 
-        await actualizarServicioAdmin({
-            idServicio: seleccionado.id_servicio,
-            nombreServicio: nombreFinal,
-            duracionHoras: horasFinal,
-            estado: estadoFinal,
-        });
-        setEditandoNombre(false);
-        setEditandoHoras(false);
-        await cargarServicios(busqueda);
-        Alert.alert('Servicio actualizado', 'Los cambios se guardaron en SQLite.');
+        // CAMBIO: Validación estricta de horas enteras (sin puntos ni decimales)
+        if (nuevasHoras !== undefined) {
+            const horasTexto = String(nuevasHoras).trim();
+            if (!/^\d+$/.test(horasTexto) || parseInt(horasTexto, 10) < 1) {
+                Alert.alert('Duración inválida', 'Solo se permiten horas enteras mayores o iguales a 1.');
+                return;
+            }
+        }
+
+        const horasFinal = nuevasHoras !== undefined
+            ? parseInt(String(nuevasHoras).trim(), 10)
+            : Math.max(1, Math.round(Number(seleccionado.duracion_horas)));
+
+        try {
+            await actualizarServicioAdmin({
+                idServicio: seleccionado.id_servicio,
+                nombreServicio: nombreFinal,
+                duracionHoras: horasFinal,
+                estado: estadoFinal,
+            });
+            setEditandoNombre(false);
+            setEditandoHoras(false);
+            await cargarServicios(busqueda);
+            Alert.alert('Servicio actualizado', 'Los cambios se guardaron en SQLite.');
+        } catch (error) {
+            Alert.alert('Error al guardar', String(error?.message || error));
+        }
     }
 
     return (
@@ -143,7 +159,7 @@ export default function GestionarServicio() {
                                     if (editandoHoras) {
                                         guardarCambios({ nuevasHoras: horasEdit });
                                     } else {
-                                        setHorasEdit(String(seleccionado.duracion_horas));
+                                        setHorasEdit(String(Math.max(1, Math.round(Number(seleccionado.duracion_horas)))));
                                         setEditandoHoras(true);
                                     }
                                 }}
@@ -162,8 +178,9 @@ export default function GestionarServicio() {
                                         {editandoHoras ? (
                                             <TextInput
                                                 value={horasEdit}
-                                                onChangeText={setHorasEdit}
-                                                keyboardType="numeric"
+                                                // CAMBIO: Bloquea puntos, comas y decimales al escribir
+                                                onChangeText={(texto) => setHorasEdit(texto.replace(/[^0-9]/g, ''))}
+                                                keyboardType="number-pad"
                                                 style={{ height: 24, padding: 0, color: C.negro }}
                                             />
                                         ) : (
@@ -190,13 +207,21 @@ export default function GestionarServicio() {
                                 </View>
                             </FilaEditar>
 
-                            <FilaEditar
-                                etiqueta={
-                                    seleccionado.calificacion_promedio > 0
+                            {/* Calificación en modo solo lectura */}
+                            <View style={{
+                                backgroundColor: C.claro,
+                                borderRadius: 14,
+                                paddingVertical: 8,
+                                paddingHorizontal: 12,
+                                marginBottom: 8,
+                                alignItems: 'center',
+                            }}>
+                                <Text style={T.normal}>
+                                    {seleccionado.calificacion_promedio > 0
                                         ? `Calificación: ${seleccionado.calificacion_promedio} / 5`
-                                        : 'Sin calificaciones'
-                                }
-                            />
+                                        : 'Sin calificaciones'}
+                                </Text>
+                            </View>
 
                             <View style={{ alignItems: 'center', marginBottom: 8 }}>
                                 <Estrellas />

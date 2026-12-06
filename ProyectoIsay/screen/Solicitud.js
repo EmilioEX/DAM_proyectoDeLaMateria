@@ -1,29 +1,35 @@
-import React, { useState, useCallback } from 'react'; // CAMBIO: Hooks para inputs y categorías
-import { ScrollView, View, Text, Pressable, Alert } from 'react-native'; // CAMBIO: Alert y selector rápido
-import { useRouter, useFocusEffect } from 'expo-router'; // CAMBIO: Navegación y carga de categorías
+import React, { useState, useCallback } from 'react';
+import { ScrollView, View, Text, Pressable, Alert, StyleSheet } from 'react-native';
+import { useRouter, useFocusEffect } from 'expo-router';
+import Ionicons from '@react-native-vector-icons/ionicons';
 import { Pantalla, EncabezadoUsuario, Panel, Campo, Boton, C, T } from '../components';
-import { useSesion } from '../app/_layout'; // CAMBIO: Obtiene el usuario con sesión activa
-import { crearServicio, listarCategoriasActivas } from '../repositories/servicioRepository'; // CAMBIO: Guarda en SQLite
+import { useSesion } from '../app/_layout';
+import { crearServicio, listarCategoriasActivas } from '../repositories/servicioRepository';
 
 export default function Solicitud() {
     const router = useRouter();
     const { usuario } = useSesion();
 
-    // CAMBIO: Estados para los 4 campos del formulario
     const [nombre, setNombre] = useState('');
-    const [categoria, setCategoria] = useState('');
+    const [categoriaSeleccionada, setCategoriaSeleccionada] = useState(null);
+    const [menuAbierto, setMenuAbierto] = useState(false);
     const [habilidades, setHabilidades] = useState('');
     const [duracion, setDuracion] = useState('');
     const [categoriasDisponibles, setCategoriasDisponibles] = useState([]);
     const [guardando, setGuardando] = useState(false);
 
-    // CAMBIO: Carga las categorías activas para mostrarlas como sugerencia rápida
     useFocusEffect(
         useCallback(() => {
             let activo = true;
             listarCategoriasActivas()
                 .then((lista) => {
-                    if (activo) setCategoriasDisponibles(lista);
+                    if (!activo) return;
+                    setCategoriasDisponibles(lista);
+                    setCategoriaSeleccionada((prev) =>
+                        prev && lista.some((c) => c.id_categoria === prev.id_categoria)
+                            ? prev
+                            : null
+                    );
                 })
                 .catch((err) => console.error('Error al cargar categorías:', err));
             return () => {
@@ -32,21 +38,41 @@ export default function Solicitud() {
         }, [])
     );
 
-    // CAMBIO: Valida y guarda el nuevo curso/servicio en SQLite
+    // CAMBIO: Bloquea puntos, comas y cualquier carácter que no sea dígito entero
+    function manejarCambioDuracion(texto) {
+        const soloEnteros = texto.replace(/[^0-9]/g, '');
+        setDuracion(soloEnteros);
+    }
+
     async function manejarPublicar() {
         if (!usuario?.id_usuario) {
             Alert.alert('Sesión requerida', 'Inicia sesión para poder publicar un curso.');
             return;
         }
 
-        if (!nombre.trim() || !categoria.trim() || !duracion.trim()) {
-            Alert.alert('Campos incompletos', 'Completa nombre, categoría y duración en horas.');
+        if (!nombre.trim() || !categoriaSeleccionada || !duracion.trim()) {
+            Alert.alert('Campos incompletos', 'Completa nombre, selecciona una categoría y la duración en horas.');
             return;
         }
 
-        const horasNum = parseFloat(duracion.replace(',', '.'));
-        if (isNaN(horasNum) || horasNum <= 0) {
-            Alert.alert('Duración inválida', 'Ingresa un número de horas mayor a 0 (ej. 1.5).');
+        const categoriaValida = categoriasDisponibles.find(
+            (c) => c.id_categoria === categoriaSeleccionada.id_categoria
+        );
+        if (!categoriaValida) {
+            Alert.alert('Categoría no válida', 'Debes seleccionar una de las categorías disponibles.');
+            return;
+        }
+
+        // CAMBIO: Valida estrictamente que la duración sea un número entero >= 1
+        const duracionLimpia = duracion.trim();
+        if (!/^\d+$/.test(duracionLimpia)) {
+            Alert.alert('Duración inválida', 'Solo se permiten horas enteras (sin puntos ni decimales).');
+            return;
+        }
+
+        const horasNum = parseInt(duracionLimpia, 10);
+        if (!Number.isInteger(horasNum) || horasNum < 1) {
+            Alert.alert('Duración inválida', 'Ingresa un número entero de horas mayor o igual a 1 (ej. 2).');
             return;
         }
 
@@ -55,7 +81,7 @@ export default function Solicitud() {
             await crearServicio({
                 idUsuario: usuario.id_usuario,
                 nombreServicio: nombre,
-                nombreCategoria: categoria,
+                nombreCategoria: categoriaValida.nombre_categoria,
                 habilidades,
                 duracionHoras: horasNum,
             });
@@ -65,7 +91,8 @@ export default function Solicitud() {
                     text: 'Ver en Inicio',
                     onPress: () => {
                         setNombre('');
-                        setCategoria('');
+                        setCategoriaSeleccionada(null);
+                        setMenuAbierto(false);
                         setHabilidades('');
                         setDuracion('');
                         router.push('/(Tabs)/inicio');
@@ -84,9 +111,10 @@ export default function Solicitud() {
             <EncabezadoUsuario titulo="IMPARTIR CURSO" />
 
             <Panel>
-                <ScrollView>
-
-                    {/* CAMBIO: Inputs controlados conectados al estado */}
+                <ScrollView
+                    showsVerticalScrollIndicator={false}
+                    keyboardShouldPersistTaps="handled"
+                >
                     <Campo
                         etiqueta="Nombre"
                         value={nombre}
@@ -94,46 +122,77 @@ export default function Solicitud() {
                         placeholder="Ej. Taller de React Native"
                     />
 
-                    <Campo
-                        etiqueta="Categoría"
-                        value={categoria}
-                        onChangeText={setCategoria}
-                        placeholder="Ej. Tecnología o Música"
-                    />
+                    <View style={styles.campoGrupo}>
+                        <Text style={styles.etiqueta}>Categoría</Text>
 
-                    {/* CAMBIO: Chips rápidos para seleccionar una categoría existente con un toque */}
-                    {categoriasDisponibles.length > 0 && (
-                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 10, gap: 6 }}>
-                            {categoriasDisponibles.map((cat) => (
-                                <Pressable
-                                    key={cat.id_categoria}
-                                    onPress={() => setCategoria(cat.nombre_categoria)}
-                                    style={{
-                                        backgroundColor:
-                                            categoria.toLowerCase() === cat.nombre_categoria.toLowerCase()
-                                                ? C.oscuro
-                                                : C.verdeClaro,
-                                        paddingHorizontal: 10,
-                                        paddingVertical: 5,
-                                        borderRadius: 12,
-                                    }}
-                                >
-                                    <Text
-                                        style={{
-                                            fontSize: 12,
-                                            fontWeight: 'bold',
-                                            color:
-                                                categoria.toLowerCase() === cat.nombre_categoria.toLowerCase()
-                                                    ? C.claro
-                                                    : C.negro,
-                                        }}
-                                    >
-                                        {cat.nombre_categoria}
+                        <Pressable
+                            onPress={() => setMenuAbierto((prev) => !prev)}
+                            style={styles.selectorBtn}
+                        >
+                            <Text
+                                style={[
+                                    styles.selectorTexto,
+                                    !categoriaSeleccionada && styles.selectorPlaceholder,
+                                ]}
+                            >
+                                {categoriaSeleccionada
+                                    ? categoriaSeleccionada.nombre_categoria
+                                    : 'Selecciona una categoría'}
+                            </Text>
+                            <Ionicons
+                                name={menuAbierto ? 'chevron-up' : 'chevron-down'}
+                                size={20}
+                                color="#2f3e46"
+                            />
+                        </Pressable>
+
+                        {menuAbierto && (
+                            <View style={styles.listaDesplegable}>
+                                {categoriasDisponibles.length === 0 ? (
+                                    <Text style={styles.sinCategorias}>
+                                        No hay categorías disponibles.
                                     </Text>
-                                </Pressable>
-                            ))}
-                        </View>
-                    )}
+                                ) : (
+                                    categoriasDisponibles.map((cat, index) => {
+                                        const seleccionada =
+                                            categoriaSeleccionada?.id_categoria === cat.id_categoria;
+                                        const esUltima = index === categoriasDisponibles.length - 1;
+
+                                        return (
+                                            <Pressable
+                                                key={cat.id_categoria}
+                                                onPress={() => {
+                                                    setCategoriaSeleccionada(cat);
+                                                    setMenuAbierto(false);
+                                                }}
+                                                style={[
+                                                    styles.opcionItem,
+                                                    seleccionada && styles.opcionSeleccionada,
+                                                    !esUltima && styles.opcionSeparador,
+                                                ]}
+                                            >
+                                                <Text
+                                                    style={[
+                                                        styles.opcionTexto,
+                                                        seleccionada && styles.opcionTextoSeleccionada,
+                                                    ]}
+                                                >
+                                                    {cat.nombre_categoria}
+                                                </Text>
+                                                {seleccionada && (
+                                                    <Ionicons
+                                                        name="checkmark"
+                                                        size={18}
+                                                        color="#ffffff"
+                                                    />
+                                                )}
+                                            </Pressable>
+                                        );
+                                    })
+                                )}
+                            </View>
+                        )}
+                    </View>
 
                     <Campo
                         etiqueta="Habilidades"
@@ -143,16 +202,16 @@ export default function Solicitud() {
                         placeholder="Describe qué aprenderán en este curso"
                     />
 
+                    {/* CAMBIO: Teclado numérico entero sin punto decimal */}
                     <Campo
                         etiqueta="Duración"
                         value={duracion}
-                        onChangeText={setDuracion}
-                        keyboardType="numeric"
-                        placeholder="Horas (ej. 2)"
+                        onChangeText={manejarCambioDuracion}
+                        keyboardType="number-pad"
+                        placeholder="Horas enteras (ej. 2)"
                     />
 
                     <Boton
-                        // CAMBIO: Texto y evento conectados a manejarPublicar
                         texto={guardando ? 'PUBLICANDO...' : 'PUBLICAR CURSO'}
                         onPress={manejarPublicar}
                         style={{
@@ -162,9 +221,78 @@ export default function Solicitud() {
                             opacity: guardando ? 0.6 : 1,
                         }}
                     />
-
                 </ScrollView>
             </Panel>
         </Pantalla>
     );
 }
+
+const styles = StyleSheet.create({
+    campoGrupo: {
+        marginBottom: 12,
+    },
+    etiqueta: {
+        fontSize: 14,
+        fontWeight: '600',
+        color: '#2f3e46',
+        marginBottom: 6,
+        marginLeft: 4,
+    },
+    selectorBtn: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        backgroundColor: '#dde2d9',
+        borderWidth: 1.5,
+        borderColor: '#2f3e46',
+        borderRadius: 25,
+        paddingHorizontal: 16,
+        minHeight: 46,
+    },
+    selectorTexto: {
+        fontSize: 15,
+        color: '#2f3e46',
+        fontWeight: '500',
+    },
+    selectorPlaceholder: {
+        color: '#52796f',
+        fontWeight: '400',
+    },
+    listaDesplegable: {
+        marginTop: 6,
+        backgroundColor: '#e9ede6',
+        borderWidth: 1.5,
+        borderColor: '#2f3e46',
+        borderRadius: 16,
+        overflow: 'hidden',
+    },
+    opcionItem: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        paddingVertical: 11,
+        paddingHorizontal: 16,
+    },
+    opcionSeparador: {
+        borderBottomWidth: 1,
+        borderBottomColor: '#cad2c5',
+    },
+    opcionSeleccionada: {
+        backgroundColor: '#52796f',
+    },
+    opcionTexto: {
+        fontSize: 15,
+        color: '#2f3e46',
+        fontWeight: '500',
+    },
+    opcionTextoSeleccionada: {
+        color: '#ffffff',
+        fontWeight: '700',
+    },
+    sinCategorias: {
+        padding: 14,
+        textAlign: 'center',
+        color: '#52796f',
+        fontSize: 14,
+    },
+});

@@ -1,6 +1,6 @@
-import { SafeAreaView, View, Text, StyleSheet, ScrollView, Image, Alert } from "react-native"; // CAMBIO: Se agregó Alert
-import { useState, useCallback } from "react"; // CAMBIO: Hooks para estado y carga
-import { useLocalSearchParams, useFocusEffect, useRouter } from "expo-router"; // CAMBIO: Lee el id de la ruta
+import { SafeAreaView, View, Text, StyleSheet, ScrollView, Image, Alert } from "react-native";
+import { useState, useCallback } from "react";
+import { useLocalSearchParams, useFocusEffect, useRouter } from "expo-router";
 import BarraSuperior from "../components/BarraSuperior";
 import TituloSeccion from "../components/TituloSeccion";
 import BarraInferior from "../components/BarraInferior";
@@ -8,17 +8,16 @@ import CajaBase from "../components/CajaBase";
 import CajaDesc from "../components/CajaDesc";
 import Boton from "../components/Boton";
 import Reporte from "../components/Reportar";
-import { useSesion } from "../app/_layout"; // CAMBIO: Usuario activo
+import { useSesion } from "../app/_layout";
 import {
     obtenerDetalleServicio,
     solicitarServicio,
     crearReporte,
     alternarFavorito,
-} from "../repositories/intercambioRepository"; // CAMBIO: Consultas e inserciones SQLite
+} from "../repositories/intercambioRepository";
 
 export default function SolicitarCursoScreen() {
     const router = useRouter();
-    // CAMBIO: Obtiene el ID del curso desde /curso/[id]/solicitar
     const { id } = useLocalSearchParams();
     const { usuario } = useSesion();
 
@@ -27,7 +26,6 @@ export default function SolicitarCursoScreen() {
     const [textoReporte, setTextoReporte] = useState('');
     const [esFavorito, setEsFavorito] = useState(false);
 
-    // CAMBIO: Carga datos reales del curso y sus reseñas desde SQLite
     useFocusEffect(
         useCallback(() => {
             let activo = true;
@@ -45,7 +43,6 @@ export default function SolicitarCursoScreen() {
         }, [id])
     );
 
-    // CAMBIO: Envía la solicitud del curso (dispara el trigger anti-auto-solicitud si es propio)
     async function manejarSolicitar() {
         if (!usuario?.id_usuario) {
             Alert.alert("Sesión requerida", "Inicia sesión para solicitar un curso.");
@@ -73,7 +70,6 @@ export default function SolicitarCursoScreen() {
         }
     }
 
-    // CAMBIO: Guarda un reporte ligado a este curso en la tabla reporte
     async function manejarEnviarReporte() {
         if (!usuario?.id_usuario) {
             Alert.alert("Sesión requerida", "Inicia sesión para reportar un problema.");
@@ -109,7 +105,6 @@ export default function SolicitarCursoScreen() {
             </View>
             <ScrollView showsVerticalScrollIndicator={false} style={styles.scroll}>
                 <View style={styles.contenido}>
-                    {/* CAMBIO: Ficha con los datos reales del servicio */}
                     <CajaBase
                         nombre={servicio?.nombre_servicio || 'Cargando...'}
                         hrs={servicio ? `${servicio.duracion_horas} hrs` : 'Hrs'}
@@ -119,10 +114,24 @@ export default function SolicitarCursoScreen() {
                                 : 'Sin calif.'
                         }
                         creador={servicio?.creador || 'Creador'}
+                        // CAMBIO: Muestra el nombre de la categoría al lado derecho de la etiqueta
+                        categoria={servicio?.nombre_categoria}
                         mostrarInformacion={true}
                         mostrarEtiqueta={true}
                         ancho="100%"
                         ladoEtiqueta="flex-end"
+                        onPressEtiqueta={
+                            servicio?.id_categoria
+                                ? () =>
+                                      router.push({
+                                          pathname: "/explorar/[categoria]",
+                                          params: {
+                                              categoria: servicio.id_categoria,
+                                              nombreCategoria: servicio.nombre_categoria,
+                                          },
+                                      })
+                                : undefined
+                        }
                         imagenCorazon={
                             esFavorito
                                 ? require('../assets/img/corazonRojo.png')
@@ -143,7 +152,6 @@ export default function SolicitarCursoScreen() {
                 </View>
 
                 <Boton
-                    // CAMBIO: Conectado a manejarSolicitar
                     style={{ width: '70%' }}
                     textoBoton={'SOLICITAR'}
                     onPress={manejarSolicitar}
@@ -162,7 +170,6 @@ export default function SolicitarCursoScreen() {
                                 : 'Sin calificaciones aún'}
                         </Text>
                     </View>
-                    {/* CAMBIO: Lista real de reseñas del curso */}
                     {resenas.length === 0 ? (
                         <CajaDesc
                             nombre={'Aún no hay reseñas para este curso.'}
@@ -181,7 +188,6 @@ export default function SolicitarCursoScreen() {
                 </View>
 
                 <Reporte
-                    // CAMBIO: Conectado a textoReporte y manejarEnviarReporte
                     titulo={'Reportar Problema'}
                     boton={'Enviar'}
                     valor={textoReporte}
@@ -192,9 +198,9 @@ export default function SolicitarCursoScreen() {
             </ScrollView>
             {/*<BarraInferior />*/}
         </SafeAreaView>
-    )
+    );
 }
-//"#cad2c5","#84a98c","#52796f","#354f52","#2f3e46"
+
 const styles = StyleSheet.create({
     container: {
         flex: 1,
@@ -258,4 +264,4 @@ const styles = StyleSheet.create({
         marginTop: 10,
         marginBottom: 5,
     }
-})
+});

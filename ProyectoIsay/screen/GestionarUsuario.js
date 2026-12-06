@@ -1,37 +1,41 @@
-import React, { useState, useCallback } from 'react'; // CAMBIO: Hooks
-import { View, Text, ScrollView, Pressable, TextInput, Alert } from 'react-native'; // CAMBIO: TextInput y Alert
+import React, { useState, useCallback } from 'react';
+import { View, Text, ScrollView, Pressable, TextInput, Alert } from 'react-native';
 import { Pantalla, EncabezadoAdmin, Panel, Buscador, Chip, Tarjeta, Avatar, Boton, C, T } from '../components';
-import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router'; // CAMBIO: Parámetros y foco
+import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
+import { useSesion } from '../app/_layout';
 import {
     listarUsuariosAdmin,
     actualizarDatosUsuario,
     cambiarEstadoUsuario,
     cambiarRolUsuario,
-} from '../repositories/adminRepository'; // CAMBIO: Consultas y acciones SQLite
+} from '../repositories/adminRepository';
 
 export default function GestionarUsuario() {
     const router = useRouter();
     const { q } = useLocalSearchParams();
+    const { usuario } = useSesion();
+
+    // CAMBIO: Identifica si la sesión activa pertenece al Administrador Root
+    const esRoot = (usuario?.correo || '').trim().toLowerCase() === 'admin@upq.edu.mx';
 
     const [busqueda, setBusqueda] = useState(q ? String(q) : '');
     const [usuarios, setUsuarios] = useState([]);
     const [seleccionado, setSeleccionado] = useState(null);
 
-    // CAMBIO: Estados para edición inline del usuario seleccionado
     const [editando, setEditando] = useState(false);
     const [nombreEdit, setNombreEdit] = useState('');
     const [apellidoEdit, setApellidoEdit] = useState('');
     const [telefonoEdit, setTelefonoEdit] = useState('');
 
     const cargarUsuarios = useCallback(async (texto = busqueda) => {
-        const lista = await listarUsuariosAdmin(texto);
+        const lista = await listarUsuariosAdmin(texto, esRoot);
         setUsuarios(lista);
         setSeleccionado((prev) => {
             if (lista.length === 0) return null;
             const encontrado = prev && lista.find((u) => u.id_usuario === prev.id_usuario);
             return encontrado || lista[0];
         });
-    }, [busqueda]);
+    }, [busqueda, esRoot]);
 
     useFocusEffect(
         useCallback(() => {
@@ -39,7 +43,6 @@ export default function GestionarUsuario() {
         }, [cargarUsuarios, busqueda])
     );
 
-    // CAMBIO: Activa edición o guarda los cambios del usuario
     async function manejarEditar() {
         if (!seleccionado) return;
         if (!editando) {
@@ -55,32 +58,53 @@ export default function GestionarUsuario() {
             return;
         }
 
-        await actualizarDatosUsuario({
-            idUsuario: seleccionado.id_usuario,
-            nombre: nombreEdit,
-            apellido: apellidoEdit,
-            telefono: telefonoEdit,
-        });
-        setEditando(false);
-        await cargarUsuarios(busqueda);
-        Alert.alert('Usuario actualizado', 'Los datos se guardaron correctamente.');
+        try {
+            await actualizarDatosUsuario({
+                idUsuario: seleccionado.id_usuario,
+                nombre: nombreEdit,
+                apellido: apellidoEdit,
+                telefono: telefonoEdit,
+                esRoot,
+            });
+            setEditando(false);
+            await cargarUsuarios(busqueda);
+            Alert.alert('Usuario actualizado', 'Los datos se guardaron correctamente.');
+        } catch (error) {
+            Alert.alert('Acción no permitida', String(error?.message || error));
+        }
     }
 
     async function manejarEstado(nuevoEstado) {
         if (!seleccionado) return;
-        await cambiarEstadoUsuario({ idUsuario: seleccionado.id_usuario, estado: nuevoEstado });
-        await cargarUsuarios(busqueda);
-        Alert.alert('Estado actualizado', `El usuario ahora está ${nuevoEstado}.`);
+        try {
+            await cambiarEstadoUsuario({
+                idUsuario: seleccionado.id_usuario,
+                estado: nuevoEstado,
+                esRoot,
+            });
+            await cargarUsuarios(busqueda);
+            Alert.alert('Estado actualizado', `El usuario ahora está ${nuevoEstado}.`);
+        } catch (error) {
+            Alert.alert('Acción no permitida', String(error?.message || error));
+        }
     }
 
     async function manejarRol(nuevoRol) {
-        if (!seleccionado) return;
-        await cambiarRolUsuario({ idUsuario: seleccionado.id_usuario, idRol: nuevoRol });
-        await cargarUsuarios(busqueda);
-        Alert.alert(
-            'Rol actualizado',
-            nuevoRol === 1 ? 'El usuario ahora es Administrador.' : 'Se removieron permisos de Administrador.'
-        );
+        if (!seleccionado || !esRoot) return;
+        try {
+            await cambiarRolUsuario({
+                idUsuario: seleccionado.id_usuario,
+                idRol: nuevoRol,
+                esRoot,
+            });
+            await cargarUsuarios(busqueda);
+            Alert.alert(
+                'Rol actualizado',
+                nuevoRol === 1 ? 'El usuario ahora es Administrador.' : 'Se removieron permisos de Administrador.'
+            );
+        } catch (error) {
+            Alert.alert('Acción no permitida', String(error?.message || error));
+        }
     }
 
     return (
@@ -188,6 +212,7 @@ export default function GestionarUsuario() {
                                         value={telefonoEdit}
                                         onChangeText={setTelefonoEdit}
                                         placeholder="Teléfono"
+                                        keyboardType="number-pad"
                                         style={{ backgroundColor: C.claro, borderRadius: 12, paddingHorizontal: 10, height: 36 }}
                                     />
                                 </View>
@@ -261,16 +286,23 @@ export default function GestionarUsuario() {
                                         onPress={() => manejarEstado('activo')}
                                     />
                                 )}
-                                <Boton
-                                    texto="Hacer administrador"
-                                    tipo="aceptar"
-                                    onPress={() => manejarRol(1)}
-                                />
-                                <Boton
-                                    texto="Quitar administrador"
-                                    tipo="rechazar"
-                                    onPress={() => manejarRol(2)}
-                                />
+
+                                {/* CAMBIO: Solo el Administrador Root puede ascender o degradar administradores */}
+                                {esRoot && (
+                                    seleccionado.id_rol === 1 ? (
+                                        <Boton
+                                            texto="Quitar administrador"
+                                            tipo="rechazar"
+                                            onPress={() => manejarRol(2)}
+                                        />
+                                    ) : (
+                                        <Boton
+                                            texto="Hacer administrador"
+                                            tipo="aceptar"
+                                            onPress={() => manejarRol(1)}
+                                        />
+                                    )
+                                )}
                             </View>
 
                         </Tarjeta>

@@ -1,8 +1,8 @@
-import React, { useState, useCallback } from 'react'; // CAMBIO: Hooks
-import { View, Text, ScrollView, Alert } from 'react-native'; // CAMBIO: Alert
-import { Pantalla, EncabezadoAdmin, Panel, Buscador, Tarjeta, FilaEditar, ImagenPH, Boton, C, T } from '../components';
-import { useFocusEffect } from 'expo-router'; // CAMBIO: Recarga al enfocar
-import { listarServiciosAdmin, cambiarEstadoServicio } from '../repositories/adminRepository'; // CAMBIO: SQLite
+import React, { useState, useCallback } from 'react';
+import { View, Text, ScrollView, Alert } from 'react-native';
+import { Pantalla, EncabezadoAdmin, Panel, Buscador, Tarjeta, ImagenPH, Boton, C, T } from '../components';
+import { useFocusEffect } from 'expo-router';
+import { listarServiciosAdmin, cambiarEstadoServicio } from '../repositories/adminRepository';
 
 export default function NuevosCursos() {
     const [busqueda, setBusqueda] = useState('');
@@ -54,35 +54,51 @@ export default function NuevosCursos() {
                                     {`Banner • Estado: ${srv.estado.toUpperCase()}`}
                                 </Text>
 
-                                <FilaEditar etiqueta={srv.nombre_servicio} />
+                                {/* CAMBIO: Fila de solo lectura para el nombre del curso (sin botón Editar) */}
+                                <View style={{
+                                    backgroundColor: C.claro,
+                                    borderRadius: 14,
+                                    paddingVertical: 8,
+                                    paddingHorizontal: 12,
+                                    marginBottom: 8,
+                                    alignItems: 'center',
+                                }}>
+                                    <Text style={[T.normal, { fontWeight: 'bold' }]}>
+                                        {srv.nombre_servicio}
+                                    </Text>
+                                </View>
 
-                                <FilaEditar>
+                                {/* CAMBIO: Fila de solo lectura para duración y creador (sin botón Editar) */}
+                                <View style={{
+                                    flexDirection: 'row',
+                                    alignItems: 'center',
+                                    marginBottom: 8,
+                                }}>
                                     <View style={{
-                                        flexDirection: 'row',
-                                        alignItems: 'center'
+                                        flex: 1,
+                                        backgroundColor: C.claro,
+                                        borderRadius: 14,
+                                        paddingVertical: 6,
+                                        paddingHorizontal: 10,
                                     }}>
-                                        <View style={{
-                                            flex: 1,
-                                            backgroundColor: C.claro,
-                                            borderRadius: 14,
-                                            paddingVertical: 6,
-                                            paddingHorizontal: 10
-                                        }}>
-                                            <Text style={[T.normal, { fontSize: 11 }]}>
-                                                {`Intercambio: ${srv.duracion_horas} hrs • ${srv.creador}`}
-                                            </Text>
-                                        </View>
-
-                                        <Text style={{ marginHorizontal: 4 }}>🕒</Text>
+                                        <Text style={[T.normal, { fontSize: 11 }]}>
+                                            {`Intercambio: ${srv.duracion_horas} hrs • ${srv.creador}`}
+                                        </Text>
                                     </View>
-                                </FilaEditar>
 
-                                <FilaEditar>
-                                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                                        <ImagenPH ancho={90} alto={26} style={{ marginTop: 0 }} />
-                                        <Text style={T.normal}>{srv.nombre_categoria}</Text>
-                                    </View>
-                                </FilaEditar>
+                                    <Text style={{ marginLeft: 6 }}>🕒</Text>
+                                </View>
+
+                                {/* CAMBIO: Fila de solo lectura para la categoría (sin botón Editar) */}
+                                <View style={{
+                                    flexDirection: 'row',
+                                    alignItems: 'center',
+                                    gap: 8,
+                                    marginBottom: 8,
+                                }}>
+                                    <ImagenPH ancho={90} alto={26} style={{ marginTop: 0 }} />
+                                    <Text style={T.normal}>{srv.nombre_categoria}</Text>
+                                </View>
 
                                 <View style={{
                                     flexDirection: 'row',

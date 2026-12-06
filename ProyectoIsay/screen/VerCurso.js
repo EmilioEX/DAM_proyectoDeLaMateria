@@ -1,21 +1,21 @@
-import { SafeAreaView, View, Text, StyleSheet, ScrollView, Image, Pressable, Alert } from "react-native"; // CAMBIO: Pressable y Alert
-import { useState, useCallback } from "react"; // CAMBIO: Hooks
-import { useLocalSearchParams, useFocusEffect } from "expo-router"; // CAMBIO: Parámetro id
+import { SafeAreaView, View, Text, StyleSheet, ScrollView, Image, Pressable, Alert } from "react-native";
+import { useState, useCallback } from "react";
+import { useLocalSearchParams, useFocusEffect, useRouter } from "expo-router";
 import BarraSuperior from "../components/BarraSuperior";
 import TituloSeccion from "../components/TituloSeccion";
 import BarraInferior from "../components/BarraInferior";
 import CajaBase from "../components/CajaBase";
 import CajaDesc from "../components/CajaDesc";
 import Reporte from "../components/Reportar";
-import { useSesion } from "../app/_layout"; // CAMBIO: Usuario activo
+import { useSesion } from "../app/_layout";
 import {
     obtenerDetalleServicio,
     crearResena,
     crearReporte,
-} from "../repositories/intercambioRepository"; // CAMBIO: Consultas e inserciones
+} from "../repositories/intercambioRepository";
 
 export default function VerCurso() {
-    // CAMBIO: Lee el id desde /curso/[id]/contenido
+    const router = useRouter();
     const { id } = useLocalSearchParams();
     const { usuario } = useSesion();
 
@@ -26,7 +26,6 @@ export default function VerCurso() {
     const [textoResena, setTextoResena] = useState('');
     const [textoReporte, setTextoReporte] = useState('');
 
-    // CAMBIO: Función reutilizable para cargar o refrescar el curso y sus reseñas
     const cargarDetalle = useCallback(async () => {
         const idCurso = id || 1;
         const data = await obtenerDetalleServicio(idCurso);
@@ -42,7 +41,6 @@ export default function VerCurso() {
         }, [cargarDetalle])
     );
 
-    // CAMBIO: Registra la reseña en la tabla calificacion
     async function manejarEnviarResena() {
         if (!usuario?.id_usuario) {
             Alert.alert("Sesión requerida", "Inicia sesión para escribir una reseña.");
@@ -75,7 +73,6 @@ export default function VerCurso() {
         }
     }
 
-    // CAMBIO: Registra un reporte en la tabla reporte
     async function manejarEnviarReporte() {
         if (!usuario?.id_usuario) {
             Alert.alert("Sesión requerida", "Inicia sesión para reportar.");
@@ -120,10 +117,24 @@ export default function VerCurso() {
                                 : 'Sin calif.'
                         }
                         creador={servicio?.creador || 'Creador'}
+                        // CAMBIO: Muestra el nombre de la categoría al lado derecho de la etiqueta
+                        categoria={servicio?.nombre_categoria}
                         mostrarInformacion={true}
                         mostrarEtiqueta={true}
                         ancho="100%"
                         ladoEtiqueta="flex-end"
+                        onPressEtiqueta={
+                            servicio?.id_categoria
+                                ? () =>
+                                      router.push({
+                                          pathname: "/explorar/[categoria]",
+                                          params: {
+                                              categoria: servicio.id_categoria,
+                                              nombreCategoria: servicio.nombre_categoria,
+                                          },
+                                      })
+                                : undefined
+                        }
                     />
                     <CajaDesc
                         nombre={servicio?.descripcion || 'Sin descripción.'}
@@ -132,7 +143,6 @@ export default function VerCurso() {
 
                 <Text style={styles.contTexto}>Contenido</Text>
                 <View style={styles.cont}>
-                    {/* CAMBIO: Lista de habilidades/temas asociados a la categoría del curso */}
                     {habilidades.length === 0 ? (
                         <CajaDesc
                             nombre={servicio?.descripcion || 'Contenido general del curso'}
@@ -179,7 +189,6 @@ export default function VerCurso() {
                     )}
                 </View>
 
-                {/* CAMBIO: Selector rápido de estrellas (1 a 5) para la reseña */}
                 <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 8, marginTop: 6 }}>
                     {[1, 2, 3, 4, 5].map((num) => (
                         <Pressable
@@ -198,7 +207,6 @@ export default function VerCurso() {
                 </View>
 
                 <Reporte
-                    // CAMBIO: Formulario activo para publicar reseña
                     titulo={'Escribir Reseña'}
                     boton={'Enviar Reseña'}
                     valor={textoResena}
@@ -208,7 +216,6 @@ export default function VerCurso() {
                 />
 
                 <Reporte
-                    // CAMBIO: Formulario activo para reportar problema
                     titulo={'Reportar Problema'}
                     boton={'Enviar'}
                     valor={textoReporte}
@@ -219,9 +226,9 @@ export default function VerCurso() {
             </ScrollView>
             {/*<BarraInferior />*/}
         </SafeAreaView>
-    )
+    );
 }
-//"#cad2c5","#84a98c","#52796f","#354f52","#2f3e46"
+
 const styles = StyleSheet.create({
     container: {
         flex: 1,
@@ -304,4 +311,4 @@ const styles = StyleSheet.create({
         textAlign: 'center',
         color: '#2f3e46'
     },
-})
+});

@@ -13,13 +13,28 @@ export async function registrarUsuario({ correo, nombreCompleto, telefono, contr
   const idRol = rolRow ? rolRow.id_rol : 2;
   const telefonoLimpio = telefono && telefono.trim() !== '' ? telefono.trim() : null;
 
+  // CAMBIO: Inicia el usuario nuevo con 8 créditos de regalo
   const result = await db.runAsync(
     `INSERT INTO usuario (id_rol, nombre, apellido, correo, contrasena, telefono, creditos, estado)
-     VALUES (?, ?, ?, ?, ?, ?, 0, 'activo');`,
+     VALUES (?, ?, ?, ?, ?, ?, 8, 'activo');`,
     [idRol, nombre, apellido, correo.trim().toLowerCase(), contrasena, telefonoLimpio]
   );
 
-  return result.lastInsertRowId;
+  const nuevoId = result.lastInsertRowId;
+
+  // CAMBIO: Registra el bono inicial en el historial de créditos y asegura el saldo exacto en 8
+  await db.runAsync(
+    `INSERT INTO credito (id_usuario, tipo, cantidad)
+     VALUES (?, 'ingreso', 8);`,
+    [nuevoId]
+  );
+
+  await db.runAsync(
+    `UPDATE usuario SET creditos = 8 WHERE id_usuario = ?;`,
+    [nuevoId]
+  );
+
+  return nuevoId;
 }
 
 export async function iniciarSesion({ correo, contrasena }) {
