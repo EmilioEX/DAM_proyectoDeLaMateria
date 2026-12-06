@@ -5,7 +5,8 @@ export async function registrarUsuario({ correo, nombreCompleto, telefono, contr
 
   const partes = nombreCompleto.trim().split(/\s+/);
   const nombre = partes[0] || '';
-  const apellido = partes.slice(1).join(' ') || 'Sin apellido';
+  // CAMBIO: Ya no asigna 'Sin apellido' cuando el usuario ingresa un solo nombre
+  const apellido = partes.slice(1).join(' ') || '';
 
   const rolRow = await db.getFirstAsync(
     `SELECT id_rol FROM rol WHERE nombre_rol = 'Usuario' LIMIT 1;`
@@ -13,7 +14,6 @@ export async function registrarUsuario({ correo, nombreCompleto, telefono, contr
   const idRol = rolRow ? rolRow.id_rol : 2;
   const telefonoLimpio = telefono && telefono.trim() !== '' ? telefono.trim() : null;
 
-  // CAMBIO: Inicia el usuario nuevo con 8 créditos de regalo
   const result = await db.runAsync(
     `INSERT INTO usuario (id_rol, nombre, apellido, correo, contrasena, telefono, creditos, estado)
      VALUES (?, ?, ?, ?, ?, ?, 8, 'activo');`,
@@ -22,7 +22,6 @@ export async function registrarUsuario({ correo, nombreCompleto, telefono, contr
 
   const nuevoId = result.lastInsertRowId;
 
-  // CAMBIO: Registra el bono inicial en el historial de créditos y asegura el saldo exacto en 8
   await db.runAsync(
     `INSERT INTO credito (id_usuario, tipo, cantidad)
      VALUES (?, 'ingreso', 8);`,
@@ -45,7 +44,7 @@ export async function iniciarSesion({ correo, contrasena }) {
             u.id_rol,
             r.nombre_rol,
             u.nombre,
-            u.apellido,
+            CASE WHEN COALESCE(u.apellido, '') = 'Sin apellido' THEN '' ELSE COALESCE(u.apellido, '') END AS apellido,
             u.correo,
             u.contrasena,
             u.telefono,
@@ -75,7 +74,15 @@ export async function iniciarSesion({ correo, contrasena }) {
 export async function buscarUsuarioPorCorreo(correo) {
   const db = await getDatabase();
   return db.getFirstAsync(
-    `SELECT id_usuario, id_rol, nombre, apellido, correo, contrasena, telefono, creditos, estado
+    `SELECT id_usuario,
+            id_rol,
+            nombre,
+            CASE WHEN COALESCE(apellido, '') = 'Sin apellido' THEN '' ELSE COALESCE(apellido, '') END AS apellido,
+            correo,
+            contrasena,
+            telefono,
+            creditos,
+            estado
      FROM usuario
      WHERE correo = ? LIMIT 1;`,
     [correo.trim().toLowerCase()]
@@ -86,7 +93,7 @@ export async function obtenerResumenPerfil(idUsuario) {
   const db = await getDatabase();
   return db.getFirstAsync(
     `SELECT u.nombre,
-            u.apellido,
+            CASE WHEN COALESCE(u.apellido, '') = 'Sin apellido' THEN '' ELSE COALESCE(u.apellido, '') END AS apellido,
             u.creditos,
             (SELECT COUNT(*) FROM servicio WHERE id_usuario = u.id_usuario) AS servicios_ofrecidos,
             (SELECT COUNT(*) FROM solicitud WHERE id_usuario = u.id_usuario) AS servicios_solicitados

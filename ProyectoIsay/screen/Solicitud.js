@@ -38,9 +38,9 @@ export default function Solicitud() {
         }, [])
     );
 
-    // CAMBIO: Bloquea puntos, comas y cualquier carácter que no sea dígito entero
+    // CAMBIO: Solo permite dígitos enteros y máximo 2 caracteres (hasta 48)
     function manejarCambioDuracion(texto) {
-        const soloEnteros = texto.replace(/[^0-9]/g, '');
+        const soloEnteros = texto.replace(/[^0-9]/g, '').slice(0, 2);
         setDuracion(soloEnteros);
     }
 
@@ -63,16 +63,16 @@ export default function Solicitud() {
             return;
         }
 
-        // CAMBIO: Valida estrictamente que la duración sea un número entero >= 1
         const duracionLimpia = duracion.trim();
         if (!/^\d+$/.test(duracionLimpia)) {
             Alert.alert('Duración inválida', 'Solo se permiten horas enteras (sin puntos ni decimales).');
             return;
         }
 
+        // CAMBIO: Exige que la duración esté entre 1 y 48 horas
         const horasNum = parseInt(duracionLimpia, 10);
-        if (!Number.isInteger(horasNum) || horasNum < 1) {
-            Alert.alert('Duración inválida', 'Ingresa un número entero de horas mayor o igual a 1 (ej. 2).');
+        if (!Number.isInteger(horasNum) || horasNum < 1 || horasNum > 48) {
+            Alert.alert('Duración inválida', 'La duración del curso debe ser un número entero entre 1 y 48 horas.');
             return;
         }
 
@@ -202,13 +202,13 @@ export default function Solicitud() {
                         placeholder="Describe qué aprenderán en este curso"
                     />
 
-                    {/* CAMBIO: Teclado numérico entero sin punto decimal */}
                     <Campo
                         etiqueta="Duración"
                         value={duracion}
                         onChangeText={manejarCambioDuracion}
                         keyboardType="number-pad"
-                        placeholder="Horas enteras (ej. 2)"
+                        maxLength={2}
+                        placeholder="Horas enteras (1 a 48)"
                     />
 
                     <Boton

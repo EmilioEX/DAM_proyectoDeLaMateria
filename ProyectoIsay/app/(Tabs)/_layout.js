@@ -1,19 +1,35 @@
-import { Tabs, useRouter} from "expo-router";
+import { Tabs, useRouter, usePathname } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { useState} from "react";
-import { View, Text, Modal, Pressable, StyleSheet } from "react-native";
-
+import { useState, useEffect } from "react";
+import { View, Text, Modal, Pressable, StyleSheet, BackHandler } from "react-native";
 
 export default function TabsLayout() {
     const [mostrar, setMostrar] = useState(false);
     const router = useRouter();
-    const navegarCerrar = (ruta) => {
-        console.log("nvega a:", ruta);
-        setMostrar(false);
-        requestAnimationFrame(() => {
-            router.push(ruta);
+    const pathname = usePathname();
+
+    // CAMBIO: Sincroniza el gesto físico de regresar del teléfono con la navegación de pestañas
+    useEffect(() => {
+        const suscripcion = BackHandler.addEventListener("hardwareBackPress", () => {
+            if (mostrar) {
+                setMostrar(false);
+                return true;
+            }
+
+            if (pathname.startsWith("/curso")) {
+                if (router.canGoBack()) {
+                    router.back();
+                } else {
+                    router.replace("/(Tabs)/inicio");
+                }
+                return true;
+            }
+
+            return false;
         });
-    };
+
+        return () => suscripcion.remove();
+    }, [mostrar, pathname, router]);
 
     return (
         <>
@@ -96,7 +112,6 @@ export default function TabsLayout() {
                 />
             </Tabs>
 
-
             <Modal
                 visible={mostrar}
                 transparent
@@ -147,7 +162,6 @@ export default function TabsLayout() {
                     </View>
                 </View>
             </Modal>
-
         </>
     );
 }

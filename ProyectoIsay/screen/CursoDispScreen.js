@@ -1,20 +1,27 @@
-import { SafeAreaView, View, Text, StyleSheet, ScrollView } from "react-native";
+import { SafeAreaView, View, Text, StyleSheet, ScrollView, Alert } from "react-native";
 import { useState, useCallback } from "react";
 import BarraSuperior from "../components/BarraSuperior";
 import TituloSeccion from "../components/TituloSeccion";
 import BarraInferior from "../components/BarraInferior";
 import CajaBase from "../components/CajaBase";
 import { useRouter, useLocalSearchParams, useFocusEffect } from "expo-router";
+import { useSesion } from "../app/_layout";
 import {
     listarServiciosPorCategoria,
     obtenerCategoriaPorId,
 } from "../repositories/servicioRepository";
+import {
+    listarIdsFavoritosUsuario,
+    alternarFavorito,
+} from "../repositories/intercambioRepository";
 
 export default function CursoDispScreen() {
     const router = useRouter();
     const { categoria, nombreCategoria } = useLocalSearchParams();
+    const { usuario } = useSesion();
 
     const [cursos, setCursos] = useState([]);
+    const [favoritosIds, setFavoritosIds] = useState([]);
     const [busqueda, setBusqueda] = useState("");
     const [tituloCategoria, setTituloCategoria] = useState(
         nombreCategoria ? String(nombreCategoria).toUpperCase() : "CATEGORÍA"
@@ -26,12 +33,16 @@ export default function CursoDispScreen() {
             async function cargarCursosCategoria() {
                 if (!categoria) return;
                 try {
-                    const [lista, catInfo] = await Promise.all([
+                    const [lista, catInfo, favs] = await Promise.all([
                         listarServiciosPorCategoria(categoria),
                         obtenerCategoriaPorId(categoria),
+                        usuario?.id_usuario
+                            ? listarIdsFavoritosUsuario(usuario.id_usuario)
+                            : Promise.resolve([]),
                     ]);
                     if (!activo) return;
                     setCursos(lista);
+                    setFavoritosIds(favs);
                     if (catInfo?.nombre_categoria) {
                         setTituloCategoria(catInfo.nombre_categoria.toUpperCase());
                     }
@@ -43,8 +54,28 @@ export default function CursoDispScreen() {
             return () => {
                 activo = false;
             };
-        }, [categoria])
+        }, [categoria, usuario?.id_usuario])
     );
+
+    async function manejarAlternarFavorito(idServicio) {
+        if (!usuario?.id_usuario) {
+            Alert.alert("Sesión requerida", "Inicia sesión para guardar cursos en favoritos.");
+            return;
+        }
+        try {
+            const quedoFavorito = await alternarFavorito({
+                idUsuario: usuario.id_usuario,
+                idServicio,
+            });
+            setFavoritosIds((prev) =>
+                quedoFavorito
+                    ? [...new Set([...prev, idServicio])]
+                    : prev.filter((idFav) => idFav !== idServicio)
+            );
+        } catch (error) {
+            console.error("Error al actualizar favorito en categoría:", error);
+        }
+    }
 
     const termino = busqueda.trim().toLowerCase();
     const cursosFiltrados = termino
@@ -94,6 +125,8 @@ export default function CursoDispScreen() {
                                 mostrarInformacion={true}
                                 mostrarEtiqueta={false}
                                 ancho="100%"
+                                esFavorito={favoritosIds.includes(item.id_servicio)}
+                                onPressCorazon={() => manejarAlternarFavorito(item.id_servicio)}
                                 onPressCaja={() =>
                                     router.push({
                                         pathname: "/curso/[id]/solicitar",

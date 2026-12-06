@@ -14,6 +14,7 @@ import {
     solicitarServicio,
     crearReporte,
     alternarFavorito,
+    esServicioFavorito,
 } from "../repositories/intercambioRepository";
 
 export default function SolicitarCursoScreen() {
@@ -29,18 +30,40 @@ export default function SolicitarCursoScreen() {
     useFocusEffect(
         useCallback(() => {
             let activo = true;
-            const idCurso = id || 1;
-            obtenerDetalleServicio(idCurso)
-                .then((data) => {
-                    if (!activo || !data) return;
-                    setServicio(data.servicio);
-                    setResenas(data.resenas);
+            const idCurso = Number(id);
+
+            // CAMBIO: Si la ruta se abre sin un ID válido al usar gestos de retroceso, regresa automáticamente
+            if (!id || Number.isNaN(idCurso) || idCurso <= 0) {
+                if (router.canGoBack()) {
+                    router.back();
+                } else {
+                    router.replace("/(Tabs)/inicio");
+                }
+                return () => {
+                    activo = false;
+                };
+            }
+
+            Promise.all([
+                obtenerDetalleServicio(idCurso),
+                usuario?.id_usuario
+                    ? esServicioFavorito({ idUsuario: usuario.id_usuario, idServicio: idCurso })
+                    : Promise.resolve(false),
+            ])
+                .then(([data, favoritoActivo]) => {
+                    if (!activo) return;
+                    if (data) {
+                        setServicio(data.servicio);
+                        setResenas(data.resenas);
+                    }
+                    setEsFavorito(Boolean(favoritoActivo));
                 })
                 .catch((err) => console.error("Error al cargar curso:", err));
+
             return () => {
                 activo = false;
             };
-        }, [id])
+        }, [id, usuario?.id_usuario, router])
     );
 
     async function manejarSolicitar() {
@@ -114,12 +137,12 @@ export default function SolicitarCursoScreen() {
                                 : 'Sin calif.'
                         }
                         creador={servicio?.creador || 'Creador'}
-                        // CAMBIO: Muestra el nombre de la categoría al lado derecho de la etiqueta
                         categoria={servicio?.nombre_categoria}
                         mostrarInformacion={true}
                         mostrarEtiqueta={true}
                         ancho="100%"
                         ladoEtiqueta="flex-end"
+                        esFavorito={esFavorito}
                         onPressEtiqueta={
                             servicio?.id_categoria
                                 ? () =>
@@ -132,18 +155,20 @@ export default function SolicitarCursoScreen() {
                                       })
                                 : undefined
                         }
-                        imagenCorazon={
-                            esFavorito
-                                ? require('../assets/img/corazonRojo.png')
-                                : require('../assets/img/corazon.png')
-                        }
                         onPressCorazon={async () => {
-                            if (!usuario?.id_usuario || !servicio) return;
-                            const estado = await alternarFavorito({
-                                idUsuario: usuario.id_usuario,
-                                idServicio: servicio.id_servicio,
-                            });
-                            setEsFavorito(estado);
+                            if (!usuario?.id_usuario || !servicio) {
+                                Alert.alert("Sesión requerida", "Inicia sesión para guardar cursos en favoritos.");
+                                return;
+                            }
+                            try {
+                                const estado = await alternarFavorito({
+                                    idUsuario: usuario.id_usuario,
+                                    idServicio: servicio.id_servicio,
+                                });
+                                setEsFavorito(estado);
+                            } catch (error) {
+                                console.error("Error al alternar favorito:", error);
+                            }
                         }}
                     />
                     <CajaDesc

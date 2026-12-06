@@ -75,14 +75,15 @@ export default function FavoritosScreen() {
                                 mostrarInformacion={true}
                                 mostrarEtiqueta={true}
                                 ladoEtiqueta="flex-end"
-                                imagenCorazon={require('../assets/img/corazonRojo.png')}
+                                esFavorito={true}
                                 ancho="100%"
                                 onPressCorazon={async () => {
+                                    if (!usuario?.id_usuario) return;
                                     await alternarFavorito({
                                         idUsuario: usuario.id_usuario,
                                         idServicio: item.id_servicio,
                                     });
-                                    cargarFavoritos();
+                                    await cargarFavoritos();
                                 }}
                                 onPressCaja={() =>
                                     router.push({

@@ -1,6 +1,6 @@
 import { getDatabase } from '../database/db';
 
-// Lista todas las categorías activas
+// Lista todas las categorías activas (se usa en el formulario de Impartir Curso)
 export async function listarCategoriasActivas() {
   const db = await getDatabase();
   return db.getAllAsync(
@@ -8,6 +8,18 @@ export async function listarCategoriasActivas() {
      FROM categoria
      WHERE estado = 'activa'
      ORDER BY nombre_categoria ASC;`
+  );
+}
+
+// Lista únicamente las categorías activas que tienen al menos 1 curso activo publicado
+export async function listarCategoriasConCursos() {
+  const db = await getDatabase();
+  return db.getAllAsync(
+    `SELECT DISTINCT c.id_categoria, c.nombre_categoria, c.descripcion, c.estado
+     FROM categoria c
+     INNER JOIN servicio s ON s.id_categoria = c.id_categoria
+     WHERE c.estado = 'activa' AND s.estado = 'activo'
+     ORDER BY c.nombre_categoria ASC;`
   );
 }
 
@@ -25,7 +37,7 @@ export async function listarServiciosActivos() {
             s.fecha_publicacion,
             s.estado,
             c.nombre_categoria,
-            u.nombre || ' ' || u.apellido AS creador,
+            TRIM(u.nombre || ' ' || CASE WHEN COALESCE(u.apellido, '') = 'Sin apellido' THEN '' ELSE COALESCE(u.apellido, '') END) AS creador,
             COALESCE(ROUND(AVG(cal.puntuacion), 1), 0) AS calificacion_promedio
      FROM servicio s
      INNER JOIN usuario u ON s.id_usuario = u.id_usuario
@@ -53,7 +65,7 @@ export async function listarServiciosPorCategoria(idCategoria) {
             s.fecha_publicacion,
             s.estado,
             c.nombre_categoria,
-            u.nombre || ' ' || u.apellido AS creador,
+            TRIM(u.nombre || ' ' || CASE WHEN COALESCE(u.apellido, '') = 'Sin apellido' THEN '' ELSE COALESCE(u.apellido, '') END) AS creador,
             COALESCE(ROUND(AVG(cal.puntuacion), 1), 0) AS calificacion_promedio
      FROM servicio s
      INNER JOIN usuario u ON s.id_usuario = u.id_usuario
@@ -90,6 +102,12 @@ export async function crearServicio({
 }) {
   const db = await getDatabase();
 
+  // CAMBIO: Valida límite estricto de 1 a 48 horas enteras
+  const horas = Number(duracionHoras);
+  if (!Number.isInteger(horas) || horas < 1 || horas > 48) {
+    throw new Error('La duración del curso debe ser un número entero entre 1 y 48 horas.');
+  }
+
   const catLimpia = nombreCategoria.trim();
   let categoriaRow = await db.getFirstAsync(
     `SELECT id_categoria FROM categoria WHERE LOWER(nombre_categoria) = LOWER(?) LIMIT 1;`,
@@ -120,7 +138,7 @@ export async function crearServicio({
       Number(idCategoria),
       nombreServicio.trim(),
       descripcionTexto,
-      Number(duracionHoras),
+      horas,
       tipoServicio,
     ]
   );

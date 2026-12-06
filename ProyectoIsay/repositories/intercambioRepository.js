@@ -16,7 +16,7 @@ export async function obtenerDetalleServicio(idServicio) {
             s.fecha_publicacion,
             s.estado,
             c.nombre_categoria,
-            u.nombre || ' ' || u.apellido AS creador,
+            TRIM(u.nombre || ' ' || CASE WHEN COALESCE(u.apellido, '') = 'Sin apellido' THEN '' ELSE COALESCE(u.apellido, '') END) AS creador,
             COALESCE(ROUND(AVG(cal.puntuacion), 1), 0) AS calificacion_promedio
      FROM servicio s
      INNER JOIN usuario u ON s.id_usuario = u.id_usuario
@@ -44,7 +44,7 @@ export async function obtenerDetalleServicio(idServicio) {
             cal.puntuacion,
             cal.comentario,
             cal.fecha_calificacion,
-            u.nombre || ' ' || u.apellido AS autor
+            TRIM(u.nombre || ' ' || CASE WHEN COALESCE(u.apellido, '') = 'Sin apellido' THEN '' ELSE COALESCE(u.apellido, '') END) AS autor
      FROM calificacion cal
      INNER JOIN usuario u ON cal.id_usuario = u.id_usuario
      INNER JOIN intercambio inter ON cal.id_intercambio = inter.id_intercambio
@@ -119,6 +119,28 @@ export async function crearResena({ idUsuario, idServicio, puntuacion, comentari
   return res.lastInsertRowId;
 }
 
+// CAMBIO: Verifica si un curso específico está guardado en favoritos para el usuario
+export async function esServicioFavorito({ idUsuario, idServicio }) {
+  if (!idUsuario || !idServicio) return false;
+  const db = await getDatabase();
+  const row = await db.getFirstAsync(
+    `SELECT 1 FROM favorito WHERE id_usuario = ? AND id_servicio = ? LIMIT 1;`,
+    [Number(idUsuario), Number(idServicio)]
+  );
+  return Boolean(row);
+}
+
+// CAMBIO: Devuelve los IDs de todos los cursos marcados como favoritos por el usuario
+export async function listarIdsFavoritosUsuario(idUsuario) {
+  if (!idUsuario) return [];
+  const db = await getDatabase();
+  const rows = await db.getAllAsync(
+    `SELECT id_servicio FROM favorito WHERE id_usuario = ?;`,
+    [Number(idUsuario)]
+  );
+  return rows.map((r) => r.id_servicio);
+}
+
 // Lista los cursos marcados como favoritos por el usuario
 export async function listarFavoritosUsuario(idUsuario) {
   const db = await getDatabase();
@@ -127,7 +149,7 @@ export async function listarFavoritosUsuario(idUsuario) {
             s.nombre_servicio,
             s.duracion_horas,
             c.nombre_categoria,
-            u.nombre || ' ' || u.apellido AS creador,
+            TRIM(u.nombre || ' ' || CASE WHEN COALESCE(u.apellido, '') = 'Sin apellido' THEN '' ELSE COALESCE(u.apellido, '') END) AS creador,
             COALESCE(ROUND(AVG(cal.puntuacion), 1), 0) AS calificacion_promedio
      FROM favorito f
      INNER JOIN servicio s ON f.id_servicio = s.id_servicio
@@ -200,7 +222,7 @@ export async function listarSolicitudesRecibidas(idInstructor) {
             sol.estado,
             s.nombre_servicio,
             s.duracion_horas,
-            u.nombre || ' ' || u.apellido AS nombre_solicitante
+            TRIM(u.nombre || ' ' || CASE WHEN COALESCE(u.apellido, '') = 'Sin apellido' THEN '' ELSE COALESCE(u.apellido, '') END) AS nombre_solicitante
      FROM solicitud sol
      INNER JOIN servicio s ON sol.id_servicio = s.id_servicio
      INNER JOIN usuario u ON sol.id_usuario = u.id_usuario
@@ -279,7 +301,7 @@ export async function listarCursosTomados(idUsuario) {
             s.nombre_servicio,
             s.duracion_horas,
             c.nombre_categoria,
-            u.nombre || ' ' || u.apellido AS creador,
+            TRIM(u.nombre || ' ' || CASE WHEN COALESCE(u.apellido, '') = 'Sin apellido' THEN '' ELSE COALESCE(u.apellido, '') END) AS creador,
             COALESCE(ROUND(AVG(cal.puntuacion), 1), 0) AS calificacion_promedio
      FROM solicitud sol
      INNER JOIN servicio s ON sol.id_servicio = s.id_servicio
@@ -294,7 +316,7 @@ export async function listarCursosTomados(idUsuario) {
   );
 }
 
-// CAMBIO: Vincula cada movimiento de crédito con el nombre, calificación, categoría y creador del curso
+// Vincula cada movimiento de crédito con el nombre, calificación, categoría y creador del curso
 export async function obtenerResumenCreditos(idUsuario) {
   const db = await getDatabase();
   const id = Number(idUsuario);
@@ -329,7 +351,7 @@ export async function obtenerResumenCreditos(idUsuario) {
             s.nombre_servicio,
             s.duracion_horas,
             c.nombre_categoria,
-            u_inst.nombre || ' ' || u_inst.apellido AS creador,
+            TRIM(u_inst.nombre || ' ' || CASE WHEN COALESCE(u_inst.apellido, '') = 'Sin apellido' THEN '' ELSE COALESCE(u_inst.apellido, '') END) AS creador,
             COALESCE(ROUND(AVG(cal.puntuacion), 1), 0) AS calificacion_promedio,
             EXISTS(
               SELECT 1 FROM favorito f
@@ -421,4 +443,3 @@ export async function obtenerEstadisticasPersonales(idUsuario) {
     horas: interRow ? interRow.total_horas : 0,
   };
 }
-

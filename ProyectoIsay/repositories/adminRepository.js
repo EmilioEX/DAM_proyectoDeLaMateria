@@ -146,8 +146,8 @@ export async function actualizarServicioAdmin({ idServicio, nombreServicio, dura
   const db = await getDatabase();
   const horas = Number(duracionHoras);
 
-  if (!Number.isInteger(horas) || horas < 1) {
-    throw new Error('La duración debe ser un número entero de horas (mínimo 1).');
+  if (!Number.isInteger(horas) || horas < 1 || horas > 48) {
+    throw new Error('La duración debe ser un número entero entre 1 y 48 horas.');
   }
 
   await db.runAsync(

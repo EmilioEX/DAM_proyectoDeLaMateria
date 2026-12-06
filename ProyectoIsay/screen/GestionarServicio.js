@@ -42,18 +42,20 @@ export default function GestionarServicio() {
             return;
         }
 
-        // CAMBIO: Validación estricta de horas enteras (sin puntos ni decimales)
+        // CAMBIO: Validación estricta de horas enteras entre 1 y 48
         if (nuevasHoras !== undefined) {
             const horasTexto = String(nuevasHoras).trim();
-            if (!/^\d+$/.test(horasTexto) || parseInt(horasTexto, 10) < 1) {
-                Alert.alert('Duración inválida', 'Solo se permiten horas enteras mayores o iguales a 1.');
+            const horasParsed = parseInt(horasTexto, 10);
+            if (!/^\d+$/.test(horasTexto) || horasParsed < 1 || horasParsed > 48) {
+                Alert.alert('Duración inválida', 'Solo se permiten horas enteras entre 1 y 48.');
                 return;
             }
         }
 
+        // CAMBIO: Asegura que el valor guardado siempre esté dentro de 1 a 48 horas enteras
         const horasFinal = nuevasHoras !== undefined
             ? parseInt(String(nuevasHoras).trim(), 10)
-            : Math.max(1, Math.round(Number(seleccionado.duracion_horas)));
+            : Math.min(48, Math.max(1, Math.round(Number(seleccionado.duracion_horas) || 1)));
 
         try {
             await actualizarServicioAdmin({
@@ -70,6 +72,8 @@ export default function GestionarServicio() {
             Alert.alert('Error al guardar', String(error?.message || error));
         }
     }
+
+    const nombreCreadorLimpio = (seleccionado?.creador || '').replace(/\s*Sin apellido/gi, '').trim();
 
     return (
         <Pantalla>
@@ -159,7 +163,8 @@ export default function GestionarServicio() {
                                     if (editandoHoras) {
                                         guardarCambios({ nuevasHoras: horasEdit });
                                     } else {
-                                        setHorasEdit(String(Math.max(1, Math.round(Number(seleccionado.duracion_horas)))));
+                                        const horasBase = Math.min(48, Math.max(1, Math.round(Number(seleccionado.duracion_horas) || 1)));
+                                        setHorasEdit(String(horasBase));
                                         setEditandoHoras(true);
                                     }
                                 }}
@@ -178,9 +183,10 @@ export default function GestionarServicio() {
                                         {editandoHoras ? (
                                             <TextInput
                                                 value={horasEdit}
-                                                // CAMBIO: Bloquea puntos, comas y decimales al escribir
-                                                onChangeText={(texto) => setHorasEdit(texto.replace(/[^0-9]/g, ''))}
+                                                // CAMBIO: Solo enteros y máximo 2 dígitos (1 a 48)
+                                                onChangeText={(texto) => setHorasEdit(texto.replace(/[^0-9]/g, '').slice(0, 2))}
                                                 keyboardType="number-pad"
+                                                maxLength={2}
                                                 style={{ height: 24, padding: 0, color: C.negro }}
                                             />
                                         ) : (
@@ -203,7 +209,7 @@ export default function GestionarServicio() {
                             >
                                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                                     <ImagenPH ancho={90} alto={28} style={{ marginTop: 0 }} />
-                                    <Text style={T.normal}>{`${seleccionado.nombre_categoria} • ${seleccionado.creador}`}</Text>
+                                    <Text style={T.normal}>{`${seleccionado.nombre_categoria} • ${nombreCreadorLimpio}`}</Text>
                                 </View>
                             </FilaEditar>
 

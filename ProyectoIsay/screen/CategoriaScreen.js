@@ -5,12 +5,12 @@ import BarraInferior from "../components/BarraInferior";
 import TituloSeccion from "../components/TituloSeccion";
 import CajaBase from "../components/CajaBase";
 import { useRouter, useFocusEffect } from "expo-router";
-import { listarCategoriasActivas } from "../repositories/servicioRepository";
+// CAMBIO: Importa listarCategoriasConCursos en lugar de listarCategoriasActivas
+import { listarCategoriasConCursos } from "../repositories/servicioRepository";
 
 export default function CategoriaScreen() {
     const router = useRouter();
     const [categorias, setCategorias] = useState([]);
-    // CAMBIO: Filtro en vivo por nombre de categoría
     const [busqueda, setBusqueda] = useState("");
 
     useFocusEffect(
@@ -18,7 +18,7 @@ export default function CategoriaScreen() {
             let activo = true;
             async function cargarCategorias() {
                 try {
-                    const datos = await listarCategoriasActivas();
+                    const datos = await listarCategoriasConCursos();
                     if (activo) setCategorias(datos);
                 } catch (error) {
                     console.error("Error al cargar categorías:", error);
@@ -54,7 +54,7 @@ export default function CategoriaScreen() {
             >
                 <View style={styles.contenido}>
                     {categoriasFiltradas.length === 0 ? (
-                        <Text style={styles.vacio}>No se encontraron categorías.</Text>
+                        <Text style={styles.vacio}>No se encontraron categorías con cursos disponibles.</Text>
                     ) : (
                         categoriasFiltradas.map((item) => (
                             <CajaBase

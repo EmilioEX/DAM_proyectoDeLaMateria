@@ -1,20 +1,17 @@
 import { StyleSheet, Text, View, Pressable } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter, usePathname, useNavigation } from "expo-router";
+import { useRouter } from "expo-router";
 
 export default function TituloSeccion({ titulo, mostrarAtras = false }) {
-
     const router = useRouter();
 
-    const pathname = usePathname();
-    const navigation = useNavigation();
-
     const regresar = () => {
-    if (pathname.startsWith('/curso') && navigation.getState().routes.length > 1) {
-        navigation.popToTop();
-    }
-    router.back();
-};
+        if (router.canGoBack()) {
+            router.back();
+        } else {
+            router.replace('/(Tabs)/inicio');
+        }
+    };
 
     return (
         <View style={styles.contenedor}>
@@ -38,7 +35,6 @@ export default function TituloSeccion({ titulo, mostrarAtras = false }) {
     );
 }
 
-//"#cad2c5","#84a98c","#52796f","#354f52","#2f3e46"
 const styles = StyleSheet.create({
     contenedor: {
         width: '90%',

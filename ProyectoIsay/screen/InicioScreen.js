@@ -1,20 +1,23 @@
 // SCREEN PARA EL INICIO
 
-import { SafeAreaView, View, Text, StyleSheet, ScrollView } from "react-native";
-import { useState, useCallback, useEffect } from "react"; // CAMBIO: useEffect para sincronizar parámetro q
-import { useRouter, useFocusEffect, useLocalSearchParams } from "expo-router"; // CAMBIO: useLocalSearchParams
+import { SafeAreaView, View, Text, StyleSheet, ScrollView, Alert } from "react-native";
+import { useState, useCallback, useEffect } from "react";
+import { useRouter, useFocusEffect, useLocalSearchParams } from "expo-router";
 import BarraSuperior from "../components/BarraSuperior";
 import TituloSeccion from "../components/TituloSeccion";
 import BarraInferior from "../components/BarraInferior";
 import CajaBase from "../components/CajaBase";
+import { useSesion } from "../app/_layout";
 import { listarServiciosActivos } from "../repositories/servicioRepository";
+import { listarIdsFavoritosUsuario, alternarFavorito } from "../repositories/intercambioRepository";
 
 export default function InicioScreen() {
     const router = useRouter();
     const { q } = useLocalSearchParams();
+    const { usuario } = useSesion();
 
     const [servicios, setServicios] = useState([]);
-    // CAMBIO: Estado para filtrar cursos desde la barra superior
+    const [favoritosIds, setFavoritosIds] = useState([]);
     const [busqueda, setBusqueda] = useState(q ? String(q) : "");
 
     useEffect(() => {
@@ -26,22 +29,48 @@ export default function InicioScreen() {
     useFocusEffect(
         useCallback(() => {
             let activo = true;
-            async function cargarServicios() {
+            async function cargarDatos() {
                 try {
-                    const datos = await listarServiciosActivos();
-                    if (activo) setServicios(datos);
+                    const [datos, favs] = await Promise.all([
+                        listarServiciosActivos(),
+                        usuario?.id_usuario
+                            ? listarIdsFavoritosUsuario(usuario.id_usuario)
+                            : Promise.resolve([]),
+                    ]);
+                    if (!activo) return;
+                    setServicios(datos);
+                    setFavoritosIds(favs);
                 } catch (error) {
                     console.error("Error al cargar servicios en Inicio:", error);
                 }
             }
-            cargarServicios();
+            cargarDatos();
             return () => {
                 activo = false;
             };
-        }, [])
+        }, [usuario?.id_usuario])
     );
 
-    // CAMBIO: Filtrado instantáneo por nombre, categoría o creador
+    async function manejarAlternarFavorito(idServicio) {
+        if (!usuario?.id_usuario) {
+            Alert.alert("Sesión requerida", "Inicia sesión para guardar cursos en favoritos.");
+            return;
+        }
+        try {
+            const quedoFavorito = await alternarFavorito({
+                idUsuario: usuario.id_usuario,
+                idServicio,
+            });
+            setFavoritosIds((prev) =>
+                quedoFavorito
+                    ? [...new Set([...prev, idServicio])]
+                    : prev.filter((idFav) => idFav !== idServicio)
+            );
+        } catch (error) {
+            console.error("Error al actualizar favorito en Inicio:", error);
+        }
+    }
+
     const termino = busqueda.trim().toLowerCase();
     const serviciosFiltrados = termino
         ? servicios.filter(
@@ -55,7 +84,6 @@ export default function InicioScreen() {
     return (
         <SafeAreaView style={styles.container}>
             <View style={styles.superior}>
-                {/* CAMBIO: BarraSuperior conectada al estado busqueda */}
                 <BarraSuperior
                     valor={busqueda}
                     onChangeText={setBusqueda}
@@ -92,6 +120,8 @@ export default function InicioScreen() {
                                 mostrarInformacion={true}
                                 mostrarEtiqueta={true}
                                 ladoEtiqueta="flex-start"
+                                esFavorito={favoritosIds.includes(item.id_servicio)}
+                                onPressCorazon={() => manejarAlternarFavorito(item.id_servicio)}
                                 onPressCaja={() =>
                                     router.push({
                                         pathname: "/curso/[id]/solicitar",
